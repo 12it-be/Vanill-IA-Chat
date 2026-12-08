@@ -398,6 +398,9 @@ class ChatController
         $preparedAttachments = FileProcessorService::prepareAttachmentsForLLM($userId, $attachmentIds);
         $systemPrompt = MemoryService::buildSystemPrompt($userId, (bool)$user['auto_memory_enabled'], $customPrompt, $prompt);
 
+        @set_time_limit(0);
+        @ini_set('max_execution_time', '0');
+        @ini_set('output_buffering', 'off');
         @ini_set('zlib.output_compression', '0');
         @ini_set('implicit_flush', '1');
         while (ob_get_level() > 0) {
@@ -449,7 +452,8 @@ class ChatController
 
             $costIn  = (int)round(($inTokens / 1000000) * (int)$model['cost_input_per_1m']);
             $costOut = (int)round(($outTokens / 1000000) * (int)$model['cost_output_per_1m']);
-            $totalCreditsBilled = max(1, $costIn + $costOut);
+            $isFreeModel = ((int)$model['cost_input_per_1m'] === 0 && (int)$model['cost_output_per_1m'] === 0);
+            $totalCreditsBilled = $isFreeModel ? 0 : max(1, $costIn + $costOut);
 
             $aiMsgCreatedAt = date('Y-m-d H:i:s');
             $insAi = $db->prepare("INSERT INTO messages (conversation_id, role, content, model_id, tokens_input, tokens_output, credits_deducted, created_at) VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?)");
@@ -493,7 +497,8 @@ class ChatController
         return match ($model['provider']) {
             'vertex_gemini', 'google_ai' => new VertexGeminiProvider($model['model_identifier'], $config, $model['provider']),
             'anthropic'                  => new AnthropicProvider($model['model_identifier'], $config),
-            'openai'                     => new OpenAIProvider($model['model_identifier'], $config),
+            'openai'                     => new OpenAIProvider($model['model_identifier'], $config, false),
+            'local'                      => new OpenAIProvider($model['model_identifier'], $config, true),
             default                      => new VertexGeminiProvider($model['model_identifier'], $config, 'google_ai'),
         };
     }

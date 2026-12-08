@@ -258,15 +258,25 @@ class AdminController
             return;
         }
 
+        $allowedProviders = ['google_ai', 'vertex_gemini', 'anthropic', 'openai', 'local'];
+
         if ($action === 'create') {
-            $provider   = in_array($input['provider'] ?? '', ['google_ai', 'vertex_gemini', 'anthropic', 'openai']) ? $input['provider'] : 'google_ai';
+            $provider   = in_array($input['provider'] ?? '', $allowedProviders, true) ? $input['provider'] : 'google_ai';
             $identifier = trim($input['model_identifier'] ?? '');
             $name       = trim($input['display_name'] ?? $identifier);
             $minRole    = ($input['min_role'] ?? 'user') === 'admin' ? 'admin' : 'user';
-            $costIn     = (int)((float)($input['cost_in_eur'] ?? 0.15) * 1000000);
-            $costOut    = (int)((float)($input['cost_out_eur'] ?? 0.60) * 1000000);
+            $costIn     = (int)((float)($input['cost_in_eur'] ?? ($provider === 'local' ? 0 : 0.15)) * 1000000);
+            $costOut    = (int)((float)($input['cost_out_eur'] ?? ($provider === 'local' ? 0 : 0.60)) * 1000000);
             $apiKey     = trim($input['api_key'] ?? '');
-            $cfgJson    = $apiKey !== '' ? Security::encrypt(json_encode(['api_key' => $apiKey])) : null;
+            $baseUrl    = trim($input['base_url'] ?? '');
+            $cfg        = [];
+            if ($apiKey !== '') {
+                $cfg['api_key'] = $apiKey;
+            }
+            if ($baseUrl !== '') {
+                $cfg['base_url'] = $baseUrl;
+            }
+            $cfgJson    = !empty($cfg) ? Security::encrypt(json_encode($cfg)) : null;
 
             $stmt = $db->prepare("INSERT INTO ai_models (provider, model_identifier, display_name, min_role, is_enabled, is_default, cost_input_per_1m, cost_output_per_1m, config_json) VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?)");
             $stmt->execute([$provider, $identifier, $name, $minRole, $costIn, $costOut, $cfgJson]);
@@ -275,22 +285,39 @@ class AdminController
         }
 
         $modelId    = (int)($input['model_id'] ?? 0);
-        $provider   = in_array($input['provider'] ?? '', ['google_ai', 'vertex_gemini', 'anthropic', 'openai']) ? $input['provider'] : 'google_ai';
+        $provider   = in_array($input['provider'] ?? '', $allowedProviders, true) ? $input['provider'] : 'google_ai';
         $identifier = trim($input['model_identifier'] ?? '');
         $name       = trim($input['display_name'] ?? '');
         $minRole    = ($input['min_role'] ?? 'user') === 'admin' ? 'admin' : 'user';
         $enabled    = (int)($input['is_enabled'] ?? 1);
         $isDefault  = (int)($input['is_default'] ?? 0);
-        $costIn     = (int)((float)($input['cost_in_eur'] ?? 0.15) * 1000000);
-        $costOut    = (int)((float)($input['cost_out_eur'] ?? 0.60) * 1000000);
+        $costIn     = (int)((float)($input['cost_in_eur'] ?? 0) * 1000000);
+        $costOut    = (int)((float)($input['cost_out_eur'] ?? 0) * 1000000);
         $apiKey     = trim($input['api_key'] ?? '');
+        $baseUrl    = trim($input['base_url'] ?? '');
 
         if ($isDefault === 1) {
             $db->exec("UPDATE ai_models SET is_default = 0");
         }
 
-        if ($apiKey !== '') {
-            $encryptedConfig = Security::encrypt(json_encode(['api_key' => $apiKey]));
+        if ($apiKey !== '' || $baseUrl !== '') {
+            $curStmt = $db->prepare("SELECT config_json FROM ai_models WHERE id = ? LIMIT 1");
+            $curStmt->execute([$modelId]);
+            $existing = [];
+            $curJson = $curStmt->fetchColumn();
+            if (!empty($curJson)) {
+                $dec = Security::decrypt((string)$curJson);
+                if ($dec) {
+                    $existing = json_decode($dec, true) ?? [];
+                }
+            }
+            if ($apiKey !== '') {
+                $existing['api_key'] = $apiKey;
+            }
+            if ($baseUrl !== '') {
+                $existing['base_url'] = $baseUrl;
+            }
+            $encryptedConfig = Security::encrypt(json_encode($existing));
             $stmt = $db->prepare("UPDATE ai_models SET provider = ?, model_identifier = ?, display_name = ?, min_role = ?, is_enabled = ?, is_default = ?, cost_input_per_1m = ?, cost_output_per_1m = ?, config_json = ? WHERE id = ?");
             $stmt->execute([$provider, $identifier, $name, $minRole, $enabled, $isDefault, $costIn, $costOut, $encryptedConfig, $modelId]);
         } else {

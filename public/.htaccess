@@ -1,0 +1,9 @@
+RewriteEngine On
+
+<IfModule mod_env.c>
+    SetEnv no-gzip 1
+</IfModule>
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]

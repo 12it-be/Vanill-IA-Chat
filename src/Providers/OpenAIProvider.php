@@ -9,17 +9,64 @@ class OpenAIProvider implements LLMProviderInterface
 {
     private string $modelId;
     private array $config;
+    private bool $isLocal;
 
-    public function __construct(string $modelId, array $config = [])
+    public function __construct(string $modelId, array $config = [], bool $isLocal = false)
     {
         $this->modelId = trim($modelId);
         $this->config  = $config;
+        $this->isLocal = $isLocal;
+    }
+
+    private function resolveEndpoint(): string
+    {
+        $raw = trim((string)($this->config['base_url'] ?? ''));
+        if ($raw === '' && $this->isLocal) {
+            $raw = trim((string)Env::get('LOCAL_LLM_BASE_URL', ''));
+        }
+        if ($raw === '') {
+            return 'https://api.openai.com/v1/chat/completions';
+        }
+
+        // Supporte plusieurs URLs séparées par des virgules (ex: LAN puis VPN/Tailscale)
+        $candidates = array_values(array_filter(array_map('trim', explode(',', $raw))));
+        $chosen = $candidates[0];
+
+        if (count($candidates) > 1) {
+            foreach ($candidates as $base) {
+                $healthUrl = rtrim($base, '/');
+                $healthUrl = preg_replace('#/v1(/chat/completions)?$#', '', $healthUrl) . '/health';
+                $probe = curl_init($healthUrl);
+                curl_setopt_array($probe, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CONNECTTIMEOUT => 2,
+                    CURLOPT_TIMEOUT        => 2,
+                ]);
+                $ok = curl_exec($probe);
+                $code = (int)curl_getinfo($probe, CURLINFO_HTTP_CODE);
+                curl_close($probe);
+                if ($ok !== false && $code >= 200 && $code < 500) {
+                    $chosen = $base;
+                    break;
+                }
+            }
+        }
+
+        $chosen = rtrim($chosen, '/');
+        if (str_ends_with($chosen, '/chat/completions')) {
+            return $chosen;
+        }
+        if (str_ends_with($chosen, '/v1')) {
+            return $chosen . '/chat/completions';
+        }
+        return $chosen . '/v1/chat/completions';
     }
 
     public function streamChat(array $messages, array $attachments, array $options, callable $onChunk): array
     {
-        $apiKey = trim((string)($this->config['api_key'] ?? Env::get('OPENAI_API_KEY', '')));
-        if (empty($apiKey)) {
+        $defaultEnvKey = $this->isLocal ? Env::get('LOCAL_LLM_API_KEY', '') : Env::get('OPENAI_API_KEY', '');
+        $apiKey = trim((string)($this->config['api_key'] ?? $defaultEnvKey));
+        if (!$this->isLocal && $apiKey === '') {
             throw new RuntimeException("Clé API OpenAI non configurée.");
         }
 
@@ -59,29 +106,55 @@ class OpenAIProvider implements LLMProviderInterface
         }
 
         $payload = [
-            'model'                 => $this->modelId,
-            'messages'              => $formatted,
-            'max_completion_tokens' => (int)($options['max_tokens'] ?? 4096),
-            'stream'                => true,
-            'stream_options'        => ['include_usage' => true]
+            'model'          => $this->modelId,
+            'messages'       => $formatted,
+            'stream'         => true,
+            'stream_options' => ['include_usage' => true]
         ];
+        if ($this->isLocal) {
+            $payload['max_tokens'] = (int)($options['max_tokens'] ?? 8192);
+        } else {
+            $payload['max_completion_tokens'] = (int)($options['max_tokens'] ?? 4096);
+        }
 
         $inputTokens  = 0;
         $outputTokens = 0;
         $buffer       = '';
         $rawErrorBody = '';
+        $lastBeat     = time();
 
-        $ch = curl_init('https://api.openai.com/v1/chat/completions');
+        $sendKeepalive = static function () use (&$lastBeat): void {
+            $now = time();
+            if (($now - $lastBeat) >= 3) {
+                $lastBeat = $now;
+                echo ": keepalive\n\n";
+                if (ob_get_level() > 0) {
+                    @ob_flush();
+                }
+                flush();
+            }
+        };
+
+        $endpoint = $this->resolveEndpoint();
+        $headers  = ["Content-Type: application/json"];
+        if ($apiKey !== '') {
+            $headers[] = "Authorization: Bearer {$apiKey}";
+        }
+
+        $ch = curl_init($endpoint);
         curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_HTTPHEADER     => [
-                "Authorization: Bearer {$apiKey}",
-                "Content-Type: application/json"
-            ],
-            CURLOPT_POSTFIELDS     => json_encode($payload),
-            CURLOPT_RETURNTRANSFER => false,
-            CURLOPT_TIMEOUT        => 180,
-            CURLOPT_WRITEFUNCTION  => function ($ch, $chunk) use (&$buffer, &$rawErrorBody, &$inputTokens, &$outputTokens, $onChunk) {
+            CURLOPT_POST             => true,
+            CURLOPT_HTTPHEADER       => $headers,
+            CURLOPT_POSTFIELDS       => json_encode($payload),
+            CURLOPT_RETURNTRANSFER   => false,
+            CURLOPT_CONNECTTIMEOUT   => $this->isLocal ? 5 : 15,
+            CURLOPT_TIMEOUT          => $this->isLocal ? 0 : 300,
+            CURLOPT_NOPROGRESS       => false,
+            CURLOPT_PROGRESSFUNCTION => static function () use ($sendKeepalive): int {
+                $sendKeepalive();
+                return 0;
+            },
+            CURLOPT_WRITEFUNCTION    => function ($ch, $chunk) use (&$buffer, &$rawErrorBody, &$inputTokens, &$outputTokens, &$lastBeat, $onChunk, $sendKeepalive) {
                 $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 if ($httpCode >= 400) {
                     $rawErrorBody .= $chunk;
@@ -104,7 +177,11 @@ class OpenAIProvider implements LLMProviderInterface
                         }
                         $delta = $data['choices'][0]['delta']['content'] ?? '';
                         if ($delta !== '') {
+                            $lastBeat = time();
                             $onChunk($delta);
+                        } else {
+                            // Maintient la connexion SSE active pendant la réflexion (reasoning_content)
+                            $sendKeepalive();
                         }
                         if (!empty($data['usage'])) {
                             $inputTokens  = (int)($data['usage']['prompt_tokens'] ?? 0);
@@ -127,7 +204,8 @@ class OpenAIProvider implements LLMProviderInterface
                 $decodedErr = json_decode($rawErrorBody, true);
                 $apiMsg = $decodedErr['error']['message'] ?? substr(strip_tags($rawErrorBody), 0, 300);
             }
-            throw new RuntimeException("Erreur API OpenAI (HTTP {$httpCode}) : " . $apiMsg);
+            $label = $this->isLocal ? 'Serveur IA local' : 'API OpenAI';
+            throw new RuntimeException("Erreur {$label} (HTTP {$httpCode}) : " . $apiMsg);
         }
 
         return [

@@ -248,6 +248,7 @@ $theme = $theme ?? I18n::getTheme();
                             <th><?= htmlspecialchars(I18n::t('admin_col_min_role')) ?></th>
                             <th><?= htmlspecialchars(I18n::t('admin_col_in_eur')) ?></th>
                             <th><?= htmlspecialchars(I18n::t('admin_col_out_eur')) ?></th>
+                            <th>URL Endpoint</th>
                             <th><?= htmlspecialchars(I18n::t('admin_col_api_key')) ?></th>
                             <th><?= htmlspecialchars(I18n::t('admin_col_default')) ?></th>
                             <th><?= htmlspecialchars(I18n::t('admin_col_active')) ?></th>
@@ -264,6 +265,7 @@ $theme = $theme ?? I18n::getTheme();
                                     <option value="vertex_gemini" <?= $m['provider'] === 'vertex_gemini' ? 'selected' : '' ?>>GCP Vertex AI</option>
                                     <option value="anthropic" <?= $m['provider'] === 'anthropic' ? 'selected' : '' ?>>Anthropic</option>
                                     <option value="openai" <?= $m['provider'] === 'openai' ? 'selected' : '' ?>>OpenAI</option>
+                                    <option value="local" <?= $m['provider'] === 'local' ? 'selected' : '' ?>>Local (OpenAI-compatible)</option>
                                 </select>
                             </td>
                             <td><input type="text" class="form-control form-control-sm bg-body-tertiary text-info font-monospace m-id" value="<?= htmlspecialchars($m['model_identifier']) ?>"></td>
@@ -275,6 +277,7 @@ $theme = $theme ?? I18n::getTheme();
                             </td>
                             <td><input type="number" step="0.05" class="form-control form-control-sm bg-body-tertiary m-in" style="width: 85px;" value="<?= round($m['cost_input_per_1m'] / 1000000, 2) ?>"></td>
                             <td><input type="number" step="0.05" class="form-control form-control-sm bg-body-tertiary m-out" style="width: 85px;" value="<?= round($m['cost_output_per_1m'] / 1000000, 2) ?>"></td>
+                            <td><input type="text" class="form-control form-control-sm bg-body-tertiary m-url" placeholder="http://127.0.0.1:8080"></td>
                             <td><input type="password" class="form-control form-control-sm bg-body-tertiary m-key" placeholder="<?= htmlspecialchars(!empty($m['config_json']) ? I18n::t('admin_key_saved') : I18n::t('admin_key_env')) ?>"></td>
                             <td class="text-center"><input type="radio" name="default_model" class="form-check-input m-default" <?= $m['is_default'] ? 'checked' : '' ?>></td>
                             <td class="text-center"><input type="checkbox" class="form-check-input m-enabled" <?= $m['is_enabled'] ? 'checked' : '' ?>></td>
@@ -431,6 +434,7 @@ $theme = $theme ?? I18n::getTheme();
                                 <option value="vertex_gemini">Google Cloud Vertex AI</option>
                                 <option value="anthropic">Anthropic (Claude)</option>
                                 <option value="openai">OpenAI (ChatGPT)</option>
+                                <option value="local">Local (llama-server / Ollama / vLLM)</option>
                             </select>
                         </div>
                         <div class="col-6">
@@ -454,6 +458,10 @@ $theme = $theme ?? I18n::getTheme();
                             <label class="small text-body-secondary"><?= htmlspecialchars(I18n::t('admin_nm_out')) ?></label>
                             <input type="number" step="0.05" id="nmOut" value="0.60" class="form-control form-control-sm bg-body-tertiary">
                         </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="small text-body-secondary">URL Endpoint (Local / OpenAI-compatible)</label>
+                        <input type="text" id="nmUrl" class="form-control form-control-sm bg-body-tertiary font-monospace" placeholder="http://127.0.0.1:8080 (vide = défaut / .env)">
                     </div>
                     <div class="mb-3">
                         <label class="small text-body-secondary"><?= htmlspecialchars(I18n::t('admin_nm_key')) ?></label>
@@ -682,6 +690,7 @@ $theme = $theme ?? I18n::getTheme();
                 min_role: row.querySelector('.m-role').value,
                 cost_in_eur: row.querySelector('.m-in').value,
                 cost_out_eur: row.querySelector('.m-out').value,
+                base_url: row.querySelector('.m-url').value,
                 api_key: row.querySelector('.m-key').value,
                 is_default: row.querySelector('.m-default').checked ? 1 : 0,
                 is_enabled: row.querySelector('.m-enabled').checked ? 1 : 0
@@ -690,6 +699,7 @@ $theme = $theme ?? I18n::getTheme();
             if (res.ok) {
                 btn.innerHTML = 'OK';
                 row.querySelector('.m-key').value = '';
+                row.querySelector('.m-url').value = '';
                 setTimeout(() => btn.innerHTML = '<i class="bi bi-check-lg"></i>', 1500);
             }
         }
@@ -704,6 +714,7 @@ $theme = $theme ?? I18n::getTheme();
                 model_identifier: document.getElementById('nmId').value,
                 cost_in_eur: document.getElementById('nmIn').value,
                 cost_out_eur: document.getElementById('nmOut').value,
+                base_url: document.getElementById('nmUrl').value,
                 api_key: document.getElementById('nmKey').value
             };
             const res = await fetch('/api/admin/model', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });

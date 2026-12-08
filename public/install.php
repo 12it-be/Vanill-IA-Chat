@@ -173,6 +173,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'GEMINI_API_KEY=""',
                 'ANTHROPIC_API_KEY=""',
                 'OPENAI_API_KEY=""',
+                '',
+                '# Serveur IA Local compatible OpenAI (llama-server / Ollama / vLLM)',
+                'LOCAL_LLM_BASE_URL=""',
+                'LOCAL_LLM_API_KEY=""',
             ];
 
             if (file_put_contents($envFile, implode("\n", $envLines) . "\n") === false) {
@@ -203,7 +207,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             CREATE TABLE IF NOT EXISTS ai_models (
                 id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                provider ENUM('google_ai', 'vertex_gemini', 'anthropic', 'openai') NOT NULL DEFAULT 'google_ai',
+                provider ENUM('google_ai', 'vertex_gemini', 'anthropic', 'openai', 'local') NOT NULL DEFAULT 'google_ai',
                 model_identifier VARCHAR(100) NOT NULL,
                 display_name VARCHAR(100) NOT NULL,
                 min_role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
@@ -310,7 +314,8 @@ SQL;
                     ('google_ai', 'gemini-2.0-flash', 'Gemini 2.0 Flash (AI Studio)', 'user', 1, 0, 100000, 400000),
                     ('google_ai', 'gemini-2.5-pro', 'Gemini 2.5 Pro (AI Studio)', 'admin', 1, 0, 1250000, 10000000),
                     ('anthropic', 'claude-3-7-sonnet-latest', 'Claude 3.7 Sonnet', 'admin', 1, 0, 3000000, 15000000),
-                    ('openai', 'gpt-4o', 'ChatGPT (GPT-4o)', 'user', 1, 0, 2500000, 10000000)
+                    ('openai', 'gpt-4o', 'ChatGPT (GPT-4o)', 'user', 1, 0, 2500000, 10000000),
+                    ('local', 'local-model', 'Modèle Local (OpenAI-compatible)', 'user', 0, 0, 0, 0)
 SQL
                 );
             }
