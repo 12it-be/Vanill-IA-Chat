@@ -124,6 +124,189 @@ $hljsHref = $theme === 'light'
         .code-copy-btn { position: absolute; top: 6px; right: 6px; z-index: 2; font-size: 0.72rem; padding: 2px 8px; border-radius: 6px; background: rgba(33, 38, 45, 0.9); color: #c9d1d9; border: 1px solid rgba(255, 255, 255, 0.14); cursor: pointer; }
         .code-copy-btn:hover { background: #30363d; color: #fff; }
         .markdown-body img, .markdown-body video { max-width: 100%; max-height: 540px; border-radius: 12px; margin: 8px 0; display: block; border: 1px solid rgba(255,255,255,0.12); }
+
+        /* === PERSONNALISATION UI 2030 === */
+        :root {
+            --ui-chat-width: 840px;
+            --ui-font-size: 0.9rem;
+            --ui-accent: #0d6efd;
+            --ui-user-bg: transparent;
+            --ui-ai-bg: transparent;
+        }
+        .chat-container { max-width: var(--ui-chat-width) !important; }
+        .user-prompt-text, .ai-response-body { font-size: var(--ui-font-size) !important; }
+        #sendBtn.btn-primary { background-color: var(--ui-accent) !important; border-color: var(--ui-accent) !important; }
+
+        /* Vibes / Presets */
+        body[data-ui-vibe="oled"] { background-color: #000000 !important; }
+        body[data-ui-vibe="oled"] .exchange-card,
+        body[data-ui-vibe="oled"] .prompt-box,
+        body[data-ui-vibe="oled"] header,
+        body[data-ui-vibe="oled"] footer { background-color: #070709 !important; border-color: rgba(255,255,255,0.1) !important; }
+
+        body[data-ui-vibe="glass"] {
+            background: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 45%),
+                        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.15), transparent 48%),
+                        #0b0e17 !important;
+        }
+        body[data-ui-vibe="glass"] .exchange-card,
+        body[data-ui-vibe="glass"] .prompt-box {
+            background: rgba(24, 29, 44, 0.58) !important;
+            backdrop-filter: blur(16px) saturate(140%);
+            -webkit-backdrop-filter: blur(16px) saturate(140%);
+            border: 1px solid rgba(255,255,255,0.14) !important;
+        }
+
+        body[data-ui-vibe="cyber"] {
+            background: radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.1), transparent 50%), #070812 !important;
+        }
+        body[data-ui-vibe="cyber"] .exchange-card {
+            background: rgba(13, 17, 32, 0.9) !important;
+            border: 1px solid rgba(0, 240, 255, 0.24) !important;
+            box-shadow: 0 0 18px rgba(0, 240, 255, 0.06) !important;
+        }
+
+        body[data-ui-vibe="terminal"] { background-color: #050a06 !important; font-family: ui-monospace, SFMono-Regular, Consolas, monospace !important; }
+        body[data-ui-vibe="terminal"] .exchange-card,
+        body[data-ui-vibe="terminal"] .prompt-box {
+            background-color: #08120a !important;
+            border: 1px solid rgba(34, 197, 94, 0.32) !important;
+        }
+
+        /* Couleurs personnalisées des messages */
+        .msg-user-block { border-radius: 12px; padding: 10px 12px; background: var(--ui-user-bg); transition: background .2s; }
+        .msg-ai-block { border-radius: 12px; padding: 10px 12px; background: var(--ui-ai-bg); transition: background .2s; }
+
+        /* Mode Bulles (Messenger / WhatsApp) */
+        body[data-ui-layout="bubbles"] .exchange-card {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 4px 0 !important;
+        }
+        body[data-ui-layout="bubbles"] .exchange-card.collapsed-view {
+            background: var(--card-bg) !important;
+            border: 1px solid var(--card-border) !important;
+            padding: 10px 16px !important;
+        }
+        body[data-ui-layout="bubbles"] .card-full-body {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        body[data-ui-layout="bubbles"] .msg-user-block {
+            border: 1px solid rgba(255,255,255,0.12) !important;
+            border-bottom: 1px solid rgba(255,255,255,0.12) !important;
+            margin-bottom: 0 !important;
+            max-width: 85%;
+            background: var(--ui-user-bg, rgba(31, 58, 95, 0.72));
+        }
+        body[data-ui-layout="bubbles"] .msg-ai-block {
+            border: 1px solid rgba(255,255,255,0.09);
+            max-width: 92%;
+            background: var(--ui-ai-bg, rgba(28, 30, 36, 0.92));
+        }
+
+        /* Alignements indépendants Gauche / Droite */
+        body[data-ui-user-align="right"] .msg-user-block {
+            margin-left: auto;
+            text-align: right;
+        }
+        body[data-ui-user-align="right"] .msg-user-row {
+            flex-direction: row-reverse;
+        }
+        body[data-ui-user-align="right"] .msg-user-meta,
+        body[data-ui-user-align="right"] .msg-user-actions {
+            justify-content: flex-end !important;
+        }
+        body[data-ui-ai-align="right"] .msg-ai-block {
+            margin-left: auto;
+        }
+        body[data-ui-ai-align="right"] .msg-ai-row {
+            flex-direction: row-reverse;
+        }
+        body[data-ui-ai-align="right"] .ai-response-body {
+            text-align: right;
+        }
+        body[data-ui-ai-align="right"] .ai-response-body pre {
+            text-align: left;
+        }
+
+        /* Toggles d'affichage */
+        body[data-show-copy-user="0"] .btn-copy-user { display: none !important; }
+        body[data-show-copy-ai="0"] .btn-copy-ai { display: none !important; }
+        body[data-show-copy-code="0"] .code-copy-btn { display: none !important; }
+        body[data-show-dates="0"] .user-msg-time,
+        body[data-show-dates="0"] .ai-msg-time { display: none !important; }
+        body[data-show-tokens="0"] .ai-cost-label { display: none !important; }
+        body[data-show-pills="0"] .command-pills { display: none !important; }
+        body[data-show-voice="0"] #voiceMicBtn,
+        body[data-show-voice="0"] .btn-speak-ai { display: none !important; }
+        body[data-show-actions="0"] .btn-reuse-prompt,
+        body[data-show-actions="0"] .btn-regen-ai { display: none !important; }
+        body[data-ui-focus="1"] .command-pills,
+        body[data-ui-focus="1"] .user-msg-time,
+        body[data-ui-focus="1"] .ai-msg-time,
+        body[data-ui-focus="1"] .ai-cost-label { display: none !important; }
+
+        /* Halo vivant 2030 autour de la barre de prompt pendant la génération */
+        .prompt-glow-wrap { position: relative; border-radius: 22px; padding: 2px; transition: box-shadow .3s ease; }
+        .prompt-glow-wrap::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 22px;
+            padding: 2px;
+            opacity: 0;
+            transition: opacity .35s ease;
+            pointer-events: none;
+            background-size: 300% 300%;
+        }
+        .prompt-glow-wrap.is-generating::before {
+            opacity: 1;
+            animation: uiGlowFlow 2.6s linear infinite;
+        }
+        body[data-ui-glow="none"] .prompt-glow-wrap.is-generating::before { opacity: 0 !important; }
+        body[data-ui-glow="apple"] .prompt-glow-wrap.is-generating::before {
+            background-image: linear-gradient(115deg, #ff2e93, #a855f7, #3b82f6, #06b6d4, #ff9f0a, #ff2e93);
+        }
+        body[data-ui-glow="apple"] .prompt-glow-wrap.is-generating {
+            box-shadow: 0 0 24px rgba(168, 85, 247, 0.35), 0 0 12px rgba(59, 130, 246, 0.25);
+        }
+        body[data-ui-glow="cyber"] .prompt-glow-wrap.is-generating::before {
+            background-image: linear-gradient(115deg, #00f5ff, #ff00c8, #7000ff, #00f5ff);
+        }
+        body[data-ui-glow="cyber"] .prompt-glow-wrap.is-generating {
+            box-shadow: 0 0 26px rgba(0, 245, 255, 0.35), 0 0 14px rgba(255, 0, 200, 0.28);
+        }
+        body[data-ui-glow="aurora"] .prompt-glow-wrap.is-generating::before {
+            background-image: linear-gradient(115deg, #10b981, #06b6d4, #3b82f6, #8b5cf6, #10b981);
+        }
+        body[data-ui-glow="aurora"] .prompt-glow-wrap.is-generating {
+            box-shadow: 0 0 24px rgba(16, 185, 129, 0.32), 0 0 14px rgba(6, 182, 212, 0.26);
+        }
+        body[data-ui-glow="sunset"] .prompt-glow-wrap.is-generating::before {
+            background-image: linear-gradient(115deg, #f97316, #ec4899, #eab308, #f43f5e, #f97316);
+        }
+        body[data-ui-glow="sunset"] .prompt-glow-wrap.is-generating {
+            box-shadow: 0 0 24px rgba(249, 115, 22, 0.32), 0 0 14px rgba(236, 72, 153, 0.28);
+        }
+        body[data-ui-glow="accent"] .prompt-glow-wrap.is-generating::before {
+            background-image: linear-gradient(115deg, var(--ui-accent), #ffffff66, var(--ui-accent));
+        }
+        body[data-ui-glow="accent"] .prompt-glow-wrap.is-generating {
+            box-shadow: 0 0 22px color-mix(in srgb, var(--ui-accent) 45%, transparent);
+        }
+        .prompt-glow-wrap > .prompt-box { position: relative; z-index: 1; }
+        @keyframes uiGlowFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        #voiceMicBtn.is-listening { color: #ef4444 !important; animation: micPulse 1s infinite; }
+        @keyframes micPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+        .ui-swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.22); cursor: pointer; display: inline-block; transition: transform .15s; }
+        .ui-swatch:hover { transform: scale(1.15); border-color: #fff; }
         .markdown-body p:last-child { margin-bottom: 0; }
 
         .conv-item {
@@ -199,6 +382,10 @@ $hljsHref = $theme === 'light'
 
             <!-- Boutons Desktop -->
             <div class="d-none d-md-flex align-items-center gap-1">
+                <button class="btn btn-sm btn-outline-primary border-0 rounded-circle" onclick="openUiCustomModal()" title="Apparence & Personnalisation UI">
+                    <i class="bi bi-palette2 fs-5"></i>
+                </button>
+
                 <button class="btn btn-sm btn-outline-warning border-0 rounded-circle text-warning" onclick="openConvPromptModal()" title="<?= htmlspecialchars(I18n::t('chat_conv_prompt_title')) ?>">
                     <i class="bi bi-sliders2-vertical fs-5"></i>
                 </button>
@@ -238,6 +425,11 @@ $hljsHref = $theme === 'light'
                         </button>
                     </li>
                     <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <button class="dropdown-item py-2" onclick="openUiCustomModal()">
+                            <i class="bi bi-palette2 text-primary me-2"></i>Apparence &amp; UI
+                        </button>
+                    </li>
                     <li>
                         <button class="dropdown-item py-2" onclick="openMyUsageModal()">
                             <i class="bi bi-bar-chart-line text-info me-2"></i><?= htmlspecialchars(I18n::t('chat_my_usage')) ?>
@@ -359,12 +551,16 @@ $hljsHref = $theme === 'light'
             </button>
         </div>
 
+        <div id="promptGlowWrap" class="prompt-glow-wrap">
         <div class="prompt-box d-flex align-items-end gap-2 shadow-sm">
             <input type="file" id="fileInput" class="d-none" multiple onchange="handleFileSelect(this.files)">
             <button class="btn btn-sm btn-link text-body-secondary p-1 border-0" onclick="document.getElementById('fileInput').click()" title="<?= htmlspecialchars(I18n::t('chat_attach_title')) ?>">
                 <i class="bi bi-paperclip fs-5"></i>
             </button>
             <textarea id="promptInput" class="form-control form-control-sm" rows="1" placeholder="<?= htmlspecialchars(I18n::t('chat_input_placeholder')) ?>"></textarea>
+            <button id="voiceMicBtn" type="button" class="btn btn-sm btn-link text-body-secondary p-1 border-0" onclick="toggleVoiceDictation()" title="Dictée vocale">
+                <i class="bi bi-mic fs-5"></i>
+            </button>
             <button id="clearPromptBtn" class="btn btn-sm btn-link text-body-secondary p-1 border-0 d-none" onclick="clearPromptInput()" title="<?= htmlspecialchars(I18n::t('chat_clear_title')) ?>">
                 <i class="bi bi-x-circle fs-5"></i>
             </button>
@@ -372,7 +568,143 @@ $hljsHref = $theme === 'light'
                 <i class="bi bi-arrow-up-short fs-4"></i>
             </button>
         </div>
+        </div>
     </footer>
+
+    <!-- MODALE PERSONNALISATION UI 2030 -->
+    <div class="modal fade" id="uiCustomModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-secondary border-opacity-25">
+                <div class="modal-header border-secondary border-opacity-25">
+                    <h6 class="modal-title fw-bold"><i class="bi bi-palette2 text-primary me-2"></i>Apparence &amp; Personnalisation UI</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body small d-flex flex-column gap-3">
+                    <!-- 1. Vibes -->
+                    <div>
+                        <div class="fw-semibold text-body-secondary mb-2">Ambiance (Vibe en 1 clic)</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="default" onclick="setUiPref('vibe','default')">Classique</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="oled" onclick="setUiPref('vibe','oled')">OLED Pure Black</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="glass" onclick="setUiPref('vibe','glass')">Glass 2030</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="cyber" onclick="setUiPref('vibe','cyber')">Cyber Neon</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="terminal" onclick="setUiPref('vibe','terminal')">Terminal</button>
+                        </div>
+                    </div>
+
+                    <!-- 2. Halo vivant -->
+                    <div>
+                        <div class="fw-semibold text-body-secondary mb-2">Halo animé pendant la génération</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="apple" onclick="setUiPref('glow','apple')">Apple Glow</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="cyber" onclick="setUiPref('glow','cyber')">Cyber Cyan/Rose</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="aurora" onclick="setUiPref('glow','aurora')">Aurora</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="sunset" onclick="setUiPref('glow','sunset')">Sunset</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="accent" onclick="setUiPref('glow','accent')">Accent Uni</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="none" onclick="setUiPref('glow','none')">Désactivé</button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Disposition -->
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-body-secondary mb-1">Style d'affichage</label>
+                            <select id="uiLayoutSel" class="form-select form-select-sm bg-body-tertiary" onchange="setUiPref('layout', this.value)">
+                                <option value="cards">Cartes regroupées</option>
+                                <option value="bubbles">Bulles de chat</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label fw-semibold text-body-secondary mb-1">Mes messages</label>
+                            <select id="uiUserAlignSel" class="form-select form-select-sm bg-body-tertiary" onchange="setUiPref('userAlign', this.value)">
+                                <option value="left">À gauche</option>
+                                <option value="right">À droite</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label fw-semibold text-body-secondary mb-1">Messages IA</label>
+                            <select id="uiAiAlignSel" class="form-select form-select-sm bg-body-tertiary" onchange="setUiPref('aiAlign', this.value)">
+                                <option value="left">À gauche</option>
+                                <option value="right">À droite</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold text-body-secondary mb-1">Largeur de lecture</label>
+                            <select id="uiWidthSel" class="form-select form-select-sm bg-body-tertiary" onchange="setUiPref('chatWidth', this.value)">
+                                <option value="720px">Compact (720px)</option>
+                                <option value="840px">Standard (840px)</option>
+                                <option value="1100px">Large (1100px)</option>
+                                <option value="100%">Plein écran</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold text-body-secondary mb-1">Taille du texte</label>
+                            <select id="uiFontSel" class="form-select form-select-sm bg-body-tertiary" onchange="setUiPref('fontSize', this.value)">
+                                <option value="0.82rem">Petite</option>
+                                <option value="0.9rem">Normale</option>
+                                <option value="1.05rem">Grande</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 4. Couleurs -->
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="fw-semibold text-body-secondary mb-1">Couleur de mes messages</div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="ui-swatch" style="background:transparent" title="Défaut" onclick="setUiPref('userBg','')"></span>
+                                <span class="ui-swatch" style="background:#1e3a5f" onclick="setUiPref('userBg','#1e3a5f')"></span>
+                                <span class="ui-swatch" style="background:#144335" onclick="setUiPref('userBg','#144335')"></span>
+                                <span class="ui-swatch" style="background:#3b1f5e" onclick="setUiPref('userBg','#3b1f5e')"></span>
+                                <span class="ui-swatch" style="background:#4a2511" onclick="setUiPref('userBg','#4a2511')"></span>
+                                <input type="color" id="uiUserBgPicker" class="form-control form-control-color form-control-sm" value="#1e3a5f" oninput="setUiPref('userBg', this.value)">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="fw-semibold text-body-secondary mb-1">Couleur des messages IA</div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="ui-swatch" style="background:transparent" title="Défaut" onclick="setUiPref('aiBg','')"></span>
+                                <span class="ui-swatch" style="background:#1c1e24" onclick="setUiPref('aiBg','#1c1e24')"></span>
+                                <span class="ui-swatch" style="background:#111827" onclick="setUiPref('aiBg','#111827')"></span>
+                                <span class="ui-swatch" style="background:#1b1629" onclick="setUiPref('aiBg','#1b1629')"></span>
+                                <span class="ui-swatch" style="background:#0f2421" onclick="setUiPref('aiBg','#0f2421')"></span>
+                                <input type="color" id="uiAiBgPicker" class="form-control form-control-color form-control-sm" value="#1c1e24" oninput="setUiPref('aiBg', this.value)">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="fw-semibold text-body-secondary mb-1">Couleur d'accent</div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="ui-swatch" style="background:#0d6efd" onclick="setUiPref('accent','#0d6efd')"></span>
+                                <span class="ui-swatch" style="background:#8b5cf6" onclick="setUiPref('accent','#8b5cf6')"></span>
+                                <span class="ui-swatch" style="background:#10b981" onclick="setUiPref('accent','#10b981')"></span>
+                                <span class="ui-swatch" style="background:#f97316" onclick="setUiPref('accent','#f97316')"></span>
+                                <span class="ui-swatch" style="background:#ec4899" onclick="setUiPref('accent','#ec4899')"></span>
+                                <input type="color" id="uiAccentPicker" class="form-control form-control-color form-control-sm" value="#0d6efd" oninput="setUiPref('accent', this.value)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. Interrupteurs -->
+                    <div class="row g-2 pt-2 border-top border-secondary border-opacity-25">
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyUser" onchange="setUiPref('showCopyUser', this.checked)"><label class="form-check-label" for="uiShowCopyUser">Copier mes messages</label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyAi" onchange="setUiPref('showCopyAi', this.checked)"><label class="form-check-label" for="uiShowCopyAi">Copier réponses IA</label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyCode" onchange="setUiPref('showCopyCode', this.checked)"><label class="form-check-label" for="uiShowCopyCode">Copier blocs de code</label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiAutoCollapse" onchange="setUiPref('autoCollapse', this.checked)"><label class="form-check-label" for="uiAutoCollapse">Repli auto des échanges</label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowDates" onchange="setUiPref('showDates', this.checked)"><label class="form-check-label" for="uiShowDates">Afficher dates / heures</label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowTokens" onchange="setUiPref('showTokens', this.checked)"><label class="form-check-label" for="uiShowTokens">Afficher tokens</label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowPills" onchange="setUiPref('showPills', this.checked)"><label class="form-check-label" for="uiShowPills">Pilules rapides</label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowVoice" onchange="setUiPref('showVoice', this.checked)"><label class="form-check-label" for="uiShowVoice">Mode vocal (🎤 / 🔊)</label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowActions" onchange="setUiPref('showActions', this.checked)"><label class="form-check-label" for="uiShowActions">Régénérer 🔄 / Réutiliser ✏️</label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiFocusMode" onchange="setUiPref('focusMode', this.checked)"><label class="form-check-label" for="uiFocusMode">Mode Focus / Zen</label></div></div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary border-opacity-25 justify-content-between">
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="resetUiPrefs()"><i class="bi bi-arrow-counterclockwise me-1"></i>Réinitialiser</button>
+                    <button type="button" class="btn btn-sm btn-primary" data-bs-dismiss="modal">Fermer</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- MODALE MA CONSOMMATION & QUOTA MENSUEL -->
     <div class="modal fade" id="myUsageModal" tabindex="-1">
@@ -530,6 +862,7 @@ $hljsHref = $theme === 'light'
             localStorage.setItem('vanillia_theme', next);
             document.cookie = `vanillia_theme=${next}; path=/; max-age=31536000; SameSite=Lax`;
             syncThemeAssets(next);
+            if (typeof applyUiPrefs === 'function') applyUiPrefs();
             try {
                 await fetch(`${BASE_URL}/api/preferences`, {
                     method: 'POST',
@@ -719,6 +1052,7 @@ $hljsHref = $theme === 'light'
         }
 
         function collapseAllExistingCards() {
+            if (typeof uiPrefs !== 'undefined' && uiPrefs.autoCollapse === false) return;
             document.querySelectorAll('#cardsContainer .exchange-card').forEach(card => {
                 card.classList.add('collapsed-view');
             });
@@ -736,6 +1070,7 @@ $hljsHref = $theme === 'light'
 
             const card = document.createElement('div');
             card.className = 'exchange-card p-3 shadow-sm';
+            card.dataset.userPrompt = userPrompt || '';
 
             let attBadges = '';
             attachments.forEach(a => {
@@ -755,18 +1090,26 @@ $hljsHref = $theme === 'light'
                 </div>
 
                 <div class="card-full-body">
-                    <div class="d-flex align-items-start justify-content-between gap-2 mb-3 pb-3 border-bottom border-secondary border-opacity-10">
-                        <div class="d-flex align-items-start gap-2 flex-grow-1" style="min-width: 0;">
+                    <div class="msg-user-block d-flex align-items-start justify-content-between gap-2 mb-3 pb-3 border-bottom border-secondary border-opacity-10">
+                        <div class="msg-user-row d-flex align-items-start gap-2 flex-grow-1" style="min-width: 0;">
                             <div class="badge bg-primary bg-opacity-25 text-primary rounded-circle p-2 flex-shrink-0"><i class="bi bi-person-fill"></i></div>
                             <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
-                                <div class="d-flex align-items-center flex-wrap gap-2">
+                                <div class="msg-user-meta d-flex align-items-center flex-wrap gap-2">
                                     <span class="small fw-bold">${escapeHtml(I18N.card_you)}</span>
                                     <span class="text-body-secondary user-msg-time" style="font-size: 0.72rem;" title="${escapeHtml(I18N.card_sent_at)}">
                                         <i class="bi bi-clock me-1"></i>${escapeHtml(formattedUserDate)}
                                     </span>
                                 </div>
-                                <div class="text-body-secondary mt-1 small" style="white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHtml(userPrompt)}</div>
+                                <div class="user-prompt-text text-body-secondary mt-1 small" style="white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHtml(userPrompt)}</div>
                                 ${attBadges ? `<div class="mt-2 d-flex flex-wrap gap-1">${attBadges}</div>` : ''}
+                                <div class="msg-user-actions d-flex align-items-center flex-wrap gap-1 mt-2">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-copy-user" onclick="copyUserMessage(this)" title="Copier mon message">
+                                        <i class="bi bi-copy me-1"></i>${escapeHtml(I18N.card_copy)}
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-reuse-prompt" onclick="reuseUserPrompt(this)" title="Réutiliser ce prompt">
+                                        <i class="bi bi-pencil-square me-1"></i>Réutiliser
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         <button class="btn btn-sm btn-link text-body-secondary p-0 text-decoration-none flex-shrink-0" onclick="this.closest('.exchange-card').classList.add('collapsed-view')" title="${escapeHtml(I18N.card_collapse)}">
@@ -774,23 +1117,31 @@ $hljsHref = $theme === 'light'
                         </button>
                     </div>
 
-                    <div class="d-flex align-items-start gap-2">
-                        <div class="badge bg-info bg-opacity-25 text-info rounded-circle p-2"><i class="bi bi-stars"></i></div>
-                        <div class="flex-grow-1 overflow-hidden">
-                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
-                                <div class="d-flex align-items-center flex-wrap gap-2">
-                                    <span class="small fw-bold ai-model-label">AI</span>
-                                    <span class="text-body-secondary ai-msg-time" style="font-size: 0.72rem;" title="${escapeHtml(I18N.card_received_at)}">
-                                        ${formattedAiDate ? `<i class="bi bi-clock me-1"></i>${escapeHtml(formattedAiDate)}` : ''}
-                                    </span>
+                    <div class="msg-ai-block">
+                        <div class="msg-ai-row d-flex align-items-start gap-2">
+                            <div class="badge bg-info bg-opacity-25 text-info rounded-circle p-2 flex-shrink-0"><i class="bi bi-stars"></i></div>
+                            <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+                                    <div class="d-flex align-items-center flex-wrap gap-2">
+                                        <span class="small fw-bold ai-model-label">AI</span>
+                                        <span class="text-body-secondary ai-msg-time" style="font-size: 0.72rem;" title="${escapeHtml(I18N.card_received_at)}">
+                                            ${formattedAiDate ? `<i class="bi bi-clock me-1"></i>${escapeHtml(formattedAiDate)}` : ''}
+                                        </span>
+                                    </div>
+                                    <span class="small text-body-secondary font-monospace ai-cost-label" style="font-size: 0.75rem;">${escapeHtml(tokenInfo)}</span>
                                 </div>
-                                <span class="small text-body-secondary font-monospace ai-cost-label" style="font-size: 0.75rem;">${escapeHtml(tokenInfo)}</span>
-                            </div>
-                            <div class="mt-2 small lh-base markdown-body ai-response-body">${aiInitialText ? renderMarkdown(aiInitialText) : `<span class="text-body-secondary fst-italic">${escapeHtml(I18N.card_thinking)}</span>`}</div>
-                            <div class="d-flex gap-2 pt-2 mt-2 border-top border-secondary border-opacity-10">
-                                <button class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2" onclick="copyCardResponse(this)">
-                                    <i class="bi bi-copy me-1"></i> ${escapeHtml(I18N.card_copy)}
-                                </button>
+                                <div class="mt-2 small lh-base markdown-body ai-response-body">${aiInitialText ? renderMarkdown(aiInitialText) : `<span class="text-body-secondary fst-italic">${escapeHtml(I18N.card_thinking)}</span>`}</div>
+                                <div class="d-flex align-items-center flex-wrap gap-2 pt-2 mt-2 border-top border-secondary border-opacity-10">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-copy-ai" onclick="copyCardResponse(this)">
+                                        <i class="bi bi-copy me-1"></i> ${escapeHtml(I18N.card_copy)}
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-regen-ai" onclick="regenerateFromCard(this)" title="Régénérer la réponse">
+                                        <i class="bi bi-arrow-clockwise me-1"></i>Régénérer
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-speak-ai" onclick="toggleSpeakResponse(this)" title="Lire à voix haute">
+                                        <i class="bi bi-volume-up me-1"></i>Écouter
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -992,6 +1343,10 @@ $hljsHref = $theme === 'light'
 
         function setSendButtonMode(streaming) {
             const btn = document.getElementById('sendBtn');
+            const glowWrap = document.getElementById('promptGlowWrap');
+            if (glowWrap) {
+                glowWrap.classList.toggle('is-generating', !!streaming);
+            }
             if (!btn) return;
             if (streaming) {
                 btn.classList.remove('btn-primary');
@@ -1314,6 +1669,273 @@ $hljsHref = $theme === 'light'
             const main = document.getElementById('chatMain');
             main.scrollTop = main.scrollHeight;
         }
+
+        // === STUDIO PERSONNALISATION UI 2030 ===
+        const UI_STORAGE_KEY = 'vanillia_ui_prefs_v1';
+        const DEFAULT_UI_PREFS = {
+            vibe: 'default',
+            glow: 'apple',
+            layout: 'cards',
+            userAlign: 'left',
+            aiAlign: 'left',
+            chatWidth: '840px',
+            fontSize: '0.9rem',
+            userBg: '',
+            aiBg: '',
+            accent: '#0d6efd',
+            showCopyUser: true,
+            showCopyAi: true,
+            showCopyCode: true,
+            autoCollapse: true,
+            showDates: true,
+            showTokens: true,
+            showPills: true,
+            showVoice: true,
+            showActions: true,
+            focusMode: false
+        };
+
+        const SERVER_UI_PREFS = <?= json_encode(!empty($user['preferred_ui_json']) ? json_decode($user['preferred_ui_json'], true) : null) ?>;
+
+        function loadInitialUiPrefs() {
+            let local = null;
+            try {
+                const raw = localStorage.getItem(UI_STORAGE_KEY);
+                if (raw) local = JSON.parse(raw);
+            } catch (e) {}
+            return Object.assign({}, DEFAULT_UI_PREFS, local || {}, (SERVER_UI_PREFS && typeof SERVER_UI_PREFS === 'object') ? SERVER_UI_PREFS : {});
+        }
+
+        let uiPrefs = loadInitialUiPrefs();
+        let uiSaveTimer = null;
+
+        function applyUiPrefs() {
+            const b = document.body;
+            const root = document.documentElement;
+            const isLight = root.getAttribute('data-bs-theme') === 'light';
+
+            b.setAttribute('data-ui-vibe', uiPrefs.vibe || 'default');
+            b.setAttribute('data-ui-glow', uiPrefs.glow || 'apple');
+            b.setAttribute('data-ui-layout', uiPrefs.layout || 'cards');
+            b.setAttribute('data-ui-user-align', uiPrefs.userAlign || 'left');
+            b.setAttribute('data-ui-ai-align', uiPrefs.aiAlign || 'left');
+            b.setAttribute('data-show-copy-user', uiPrefs.showCopyUser ? '1' : '0');
+            b.setAttribute('data-show-copy-ai', uiPrefs.showCopyAi ? '1' : '0');
+            b.setAttribute('data-show-copy-code', uiPrefs.showCopyCode ? '1' : '0');
+            b.setAttribute('data-show-dates', uiPrefs.showDates ? '1' : '0');
+            b.setAttribute('data-show-tokens', uiPrefs.showTokens ? '1' : '0');
+            b.setAttribute('data-show-pills', uiPrefs.showPills ? '1' : '0');
+            b.setAttribute('data-show-voice', uiPrefs.showVoice ? '1' : '0');
+            b.setAttribute('data-show-actions', uiPrefs.showActions ? '1' : '0');
+            b.setAttribute('data-ui-focus', uiPrefs.focusMode ? '1' : '0');
+
+            root.style.setProperty('--ui-chat-width', uiPrefs.chatWidth || '840px');
+            root.style.setProperty('--ui-font-size', uiPrefs.fontSize || '0.9rem');
+            root.style.setProperty('--ui-accent', uiPrefs.accent || '#0d6efd');
+
+            if (uiPrefs.userBg) {
+                root.style.setProperty('--ui-user-bg', uiPrefs.userBg);
+            } else if (uiPrefs.layout === 'bubbles') {
+                root.style.setProperty('--ui-user-bg', isLight ? 'rgba(13, 110, 253, 0.14)' : 'rgba(31, 58, 95, 0.72)');
+            } else {
+                root.style.setProperty('--ui-user-bg', 'transparent');
+            }
+
+            if (uiPrefs.aiBg) {
+                root.style.setProperty('--ui-ai-bg', uiPrefs.aiBg);
+            } else if (uiPrefs.layout === 'bubbles') {
+                root.style.setProperty('--ui-ai-bg', isLight ? 'rgba(241, 243, 246, 0.95)' : 'rgba(28, 30, 36, 0.92)');
+            } else {
+                root.style.setProperty('--ui-ai-bg', 'transparent');
+            }
+
+            if (uiPrefs.autoCollapse === false) {
+                document.querySelectorAll('#cardsContainer .exchange-card.collapsed-view').forEach(c => c.classList.remove('collapsed-view'));
+            }
+
+            syncUiModalControls();
+        }
+
+        function syncUiModalControls() {
+            document.querySelectorAll('.ui-vibe-btn').forEach(btn => {
+                const active = btn.dataset.vibe === uiPrefs.vibe;
+                btn.classList.toggle('btn-primary', active);
+                btn.classList.toggle('btn-outline-secondary', !active);
+            });
+            document.querySelectorAll('.ui-glow-btn').forEach(btn => {
+                const active = btn.dataset.glow === uiPrefs.glow;
+                btn.classList.toggle('btn-primary', active);
+                btn.classList.toggle('btn-outline-secondary', !active);
+            });
+
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+
+            setVal('uiLayoutSel', uiPrefs.layout);
+            setVal('uiUserAlignSel', uiPrefs.userAlign);
+            setVal('uiAiAlignSel', uiPrefs.aiAlign);
+            setVal('uiWidthSel', uiPrefs.chatWidth);
+            setVal('uiFontSel', uiPrefs.fontSize);
+            if (uiPrefs.userBg && /^#[0-9a-f]{6}$/i.test(uiPrefs.userBg)) setVal('uiUserBgPicker', uiPrefs.userBg);
+            if (uiPrefs.aiBg && /^#[0-9a-f]{6}$/i.test(uiPrefs.aiBg)) setVal('uiAiBgPicker', uiPrefs.aiBg);
+            if (uiPrefs.accent && /^#[0-9a-f]{6}$/i.test(uiPrefs.accent)) setVal('uiAccentPicker', uiPrefs.accent);
+
+            setChk('uiShowCopyUser', uiPrefs.showCopyUser);
+            setChk('uiShowCopyAi', uiPrefs.showCopyAi);
+            setChk('uiShowCopyCode', uiPrefs.showCopyCode);
+            setChk('uiAutoCollapse', uiPrefs.autoCollapse);
+            setChk('uiShowDates', uiPrefs.showDates);
+            setChk('uiShowTokens', uiPrefs.showTokens);
+            setChk('uiShowPills', uiPrefs.showPills);
+            setChk('uiShowVoice', uiPrefs.showVoice);
+            setChk('uiShowActions', uiPrefs.showActions);
+            setChk('uiFocusMode', uiPrefs.focusMode);
+        }
+
+        function saveUiPrefsToServer() {
+            clearTimeout(uiSaveTimer);
+            uiSaveTimer = setTimeout(async () => {
+                try {
+                    await fetch(`${BASE_URL}/api/preferences`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ui_prefs: uiPrefs })
+                    });
+                } catch (e) {}
+            }, 400);
+        }
+
+        function setUiPref(key, val) {
+            uiPrefs[key] = val;
+            try { localStorage.setItem(UI_STORAGE_KEY, JSON.stringify(uiPrefs)); } catch (e) {}
+            applyUiPrefs();
+            saveUiPrefsToServer();
+        }
+
+        function resetUiPrefs() {
+            uiPrefs = Object.assign({}, DEFAULT_UI_PREFS);
+            try { localStorage.setItem(UI_STORAGE_KEY, JSON.stringify(uiPrefs)); } catch (e) {}
+            applyUiPrefs();
+            saveUiPrefsToServer();
+        }
+
+        function openUiCustomModal() {
+            syncUiModalControls();
+            new bootstrap.Modal(document.getElementById('uiCustomModal')).show();
+        }
+
+        // Actions sur les messages (Copier user, Réutiliser, Régénérer)
+        async function copyUserMessage(btn) {
+            const card = btn.closest('.exchange-card');
+            const text = card?.dataset.userPrompt || card?.querySelector('.user-prompt-text')?.innerText.trim() || '';
+            await copyTextToClipboard(text);
+            btn.innerHTML = `<i class="bi bi-check2 text-success me-1"></i>${escapeHtml(I18N.card_copied)}`;
+            setTimeout(() => btn.innerHTML = `<i class="bi bi-copy me-1"></i>${escapeHtml(I18N.card_copy)}`, 1600);
+        }
+
+        function reuseUserPrompt(btn) {
+            const card = btn.closest('.exchange-card');
+            const text = card?.dataset.userPrompt || card?.querySelector('.user-prompt-text')?.innerText.trim() || '';
+            if (!text) return;
+            tx.value = text;
+            tx.focus();
+            tx.dispatchEvent(new Event('input'));
+        }
+
+        function regenerateFromCard(btn) {
+            if (isStreaming) return;
+            const card = btn.closest('.exchange-card');
+            const text = card?.dataset.userPrompt || card?.querySelector('.user-prompt-text')?.innerText.trim() || '';
+            if (!text) return;
+            tx.value = text;
+            tx.dispatchEvent(new Event('input'));
+            sendMessage();
+        }
+
+        // Mode Vocal : Dictée (SpeechRecognition) + Lecture (SpeechSynthesis)
+        let activeRecognition = null;
+        function toggleVoiceDictation() {
+            const micBtn = document.getElementById('voiceMicBtn');
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                alert('La dictée vocale nécessite un navigateur compatible (Chrome / Edge / Safari) en HTTPS ou localhost.');
+                return;
+            }
+            if (activeRecognition) {
+                activeRecognition.stop();
+                activeRecognition = null;
+                micBtn?.classList.remove('is-listening');
+                return;
+            }
+            const rec = new SpeechRec();
+            rec.lang = LOCALE;
+            rec.interimResults = false;
+            rec.continuous = false;
+            activeRecognition = rec;
+            micBtn?.classList.add('is-listening');
+
+            rec.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) {
+                        transcript += event.results[i][0].transcript;
+                    }
+                }
+                if (transcript) {
+                    tx.value = (tx.value ? tx.value.trimEnd() + ' ' : '') + transcript.trim();
+                    tx.focus();
+                    tx.dispatchEvent(new Event('input'));
+                }
+            };
+            rec.onerror = () => {
+                micBtn?.classList.remove('is-listening');
+                activeRecognition = null;
+            };
+            rec.onend = () => {
+                micBtn?.classList.remove('is-listening');
+                activeRecognition = null;
+            };
+            try { rec.start(); } catch (e) {
+                micBtn?.classList.remove('is-listening');
+                activeRecognition = null;
+            }
+        }
+
+        let speakingBtn = null;
+        function toggleSpeakResponse(btn) {
+            if (!('speechSynthesis' in window)) {
+                alert('La lecture vocale n\'est pas prise en charge par ce navigateur.');
+                return;
+            }
+            if (speakingBtn === btn && window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+                btn.innerHTML = '<i class="bi bi-volume-up me-1"></i>Écouter';
+                speakingBtn = null;
+                return;
+            }
+            window.speechSynthesis.cancel();
+            if (speakingBtn) {
+                speakingBtn.innerHTML = '<i class="bi bi-volume-up me-1"></i>Écouter';
+                speakingBtn = null;
+            }
+            const body = btn.closest('.msg-ai-block')?.querySelector('.ai-response-body')?.cloneNode(true);
+            if (!body) return;
+            body.querySelectorAll('.code-copy-btn').forEach(el => el.remove());
+            const text = body.innerText.trim();
+            if (!text) return;
+
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = LOCALE;
+            speakingBtn = btn;
+            btn.innerHTML = '<i class="bi bi-stop-circle text-danger me-1"></i>Stop';
+            utter.onend = utter.onerror = () => {
+                btn.innerHTML = '<i class="bi bi-volume-up me-1"></i>Écouter';
+                if (speakingBtn === btn) speakingBtn = null;
+            };
+            window.speechSynthesis.speak(utter);
+        }
+
+        applyUiPrefs();
     </script>
 </body>
 </html>

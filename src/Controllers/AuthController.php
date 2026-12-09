@@ -92,6 +92,13 @@ class AuthController
         $theme = isset($input['theme']) && in_array($input['theme'], ['dark', 'light'], true)
             ? $input['theme']
             : null;
+        $uiPrefsJson = null;
+        if (isset($input['ui_prefs']) && is_array($input['ui_prefs'])) {
+            $encoded = json_encode($input['ui_prefs'], JSON_UNESCAPED_UNICODE);
+            if ($encoded !== false && strlen($encoded) <= 4096) {
+                $uiPrefsJson = $encoded;
+            }
+        }
 
         if ($lang !== null) {
             I18n::setLang($lang);
@@ -109,6 +116,9 @@ class AuthController
                 }
                 if ($theme !== null) {
                     $db->prepare("UPDATE users SET preferred_theme = ? WHERE id = ?")->execute([$theme, (int)$_SESSION['user_id']]);
+                }
+                if ($uiPrefsJson !== null) {
+                    $db->prepare("UPDATE users SET preferred_ui_json = ? WHERE id = ?")->execute([$uiPrefsJson, (int)$_SESSION['user_id']]);
                 }
             } catch (Throwable $e) {
                 // Non bloquant

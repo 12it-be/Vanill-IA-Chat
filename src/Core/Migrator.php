@@ -31,6 +31,11 @@ class Migrator
             if (!$colTheme) {
                 $db->exec("ALTER TABLE users ADD COLUMN preferred_theme VARCHAR(10) NOT NULL DEFAULT 'dark' AFTER preferred_lang");
             }
+
+            $colUi = $db->query("SHOW COLUMNS FROM users LIKE 'preferred_ui_json'")->fetch();
+            if (!$colUi) {
+                $db->exec("ALTER TABLE users ADD COLUMN preferred_ui_json TEXT NULL AFTER preferred_theme");
+            }
         } catch (Throwable $e) {
             // Ignorer si droits restreints ou déjà migré
         }

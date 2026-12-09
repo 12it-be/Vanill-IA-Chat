@@ -207,6 +207,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 default_model_id INT UNSIGNED NULL,
                 preferred_lang VARCHAR(5) NOT NULL DEFAULT 'fr',
                 preferred_theme VARCHAR(10) NOT NULL DEFAULT 'dark',
+                preferred_ui_json TEXT NULL,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
