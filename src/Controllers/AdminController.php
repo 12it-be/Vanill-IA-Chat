@@ -258,15 +258,16 @@ class AdminController
             return;
         }
 
-        $allowedProviders = ['google_ai', 'vertex_gemini', 'anthropic', 'openai', 'local'];
+        $allowedProviders = ['google_ai', 'vertex_gemini', 'anthropic', 'openai', 'local', 'local_image'];
 
         if ($action === 'create') {
             $provider   = in_array($input['provider'] ?? '', $allowedProviders, true) ? $input['provider'] : 'google_ai';
             $identifier = trim($input['model_identifier'] ?? '');
             $name       = trim($input['display_name'] ?? $identifier);
             $minRole    = ($input['min_role'] ?? 'user') === 'admin' ? 'admin' : 'user';
-            $costIn     = (int)((float)($input['cost_in_eur'] ?? ($provider === 'local' ? 0 : 0.15)) * 1000000);
-            $costOut    = (int)((float)($input['cost_out_eur'] ?? ($provider === 'local' ? 0 : 0.60)) * 1000000);
+            $isFreeDef  = in_array($provider, ['local', 'local_image'], true);
+            $costIn     = (int)((float)($input['cost_in_eur'] ?? ($isFreeDef ? 0 : 0.15)) * 1000000);
+            $costOut    = (int)((float)($input['cost_out_eur'] ?? ($isFreeDef ? 0 : 0.60)) * 1000000);
             $apiKey     = trim($input['api_key'] ?? '');
             $baseUrl    = trim($input['base_url'] ?? '');
             $cfg        = [];

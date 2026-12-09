@@ -6,6 +6,20 @@ class Router
 {
     private array $routes = [];
 
+    public static function basePath(): string
+    {
+        $dir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
+        $dir = rtrim($dir, '/');
+        return ($dir === '' || $dir === '.') ? '' : $dir;
+    }
+
+    public static function url(string $path = '/'): string
+    {
+        $base = self::basePath();
+        $clean = '/' . ltrim($path, '/');
+        return $base . $clean;
+    }
+
     public function get(string $path, callable|array $handler): void
     {
         $this->addRoute('GET', $path, $handler);

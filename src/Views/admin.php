@@ -266,6 +266,7 @@ $theme = $theme ?? I18n::getTheme();
                                     <option value="anthropic" <?= $m['provider'] === 'anthropic' ? 'selected' : '' ?>>Anthropic</option>
                                     <option value="openai" <?= $m['provider'] === 'openai' ? 'selected' : '' ?>>OpenAI</option>
                                     <option value="local" <?= $m['provider'] === 'local' ? 'selected' : '' ?>>Local (OpenAI-compatible)</option>
+                                    <option value="local_image" <?= $m['provider'] === 'local_image' ? 'selected' : '' ?>>Local Image (Z-Image / SD)</option>
                                 </select>
                             </td>
                             <td><input type="text" class="form-control form-control-sm bg-body-tertiary text-info font-monospace m-id" value="<?= htmlspecialchars($m['model_identifier']) ?>"></td>
@@ -435,6 +436,7 @@ $theme = $theme ?? I18n::getTheme();
                                 <option value="anthropic">Anthropic (Claude)</option>
                                 <option value="openai">OpenAI (ChatGPT)</option>
                                 <option value="local">Local (llama-server / Ollama / vLLM)</option>
+                                <option value="local_image">Local Image (Z-Image-Turbo / /v1/images/generations)</option>
                             </select>
                         </div>
                         <div class="col-6">

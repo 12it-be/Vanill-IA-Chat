@@ -11,6 +11,7 @@ use VanillIA\Core\Security;
 use VanillIA\Models\User;
 use VanillIA\Providers\AnthropicProvider;
 use VanillIA\Providers\LLMProviderInterface;
+use VanillIA\Providers\LocalImageProvider;
 use VanillIA\Providers\OpenAIProvider;
 use VanillIA\Providers\VertexGeminiProvider;
 use VanillIA\Services\FileProcessorService;
@@ -499,6 +500,7 @@ class ChatController
             'anthropic'                  => new AnthropicProvider($model['model_identifier'], $config),
             'openai'                     => new OpenAIProvider($model['model_identifier'], $config, false),
             'local'                      => new OpenAIProvider($model['model_identifier'], $config, true),
+            'local_image'                => new LocalImageProvider($model['model_identifier'], $config),
             default                      => new VertexGeminiProvider($model['model_identifier'], $config, 'google_ai'),
         };
     }
