@@ -82,13 +82,16 @@ class LocalImageProvider implements LLMProviderInterface
             'response_format' => 'b64_json',
         ];
 
-        // Si une photo est jointe dans Vanill-IA Chat, on passe en mode édition / img2img
+        // Si une ou plusieurs photos sont jointes dans Vanill-IA Chat, on passe en mode édition (FLUX.2-klein-4B)
+        $imagesB64 = [];
         foreach ($attachments as $att) {
             if (!empty($att['base64_data']) && str_starts_with((string)($att['mime_type'] ?? ''), 'image/')) {
-                $payload['image_b64'] = $att['base64_data'];
-                $payload['strength']  = 0.70;
-                break;
+                $imagesB64[] = $att['base64_data'];
             }
+        }
+        if (!empty($imagesB64)) {
+            $payload['images_b64'] = $imagesB64;
+            $payload['image_b64']  = $imagesB64[0];
         }
 
         $headers = ['Content-Type: application/json'];
