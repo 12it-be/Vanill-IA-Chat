@@ -682,7 +682,7 @@ $hljsHref = $theme === 'light'
 
             let attBadges = '';
             attachments.forEach(a => {
-                attBadges += `<span class="badge bg-body-tertiary border border-secondary border-opacity-25 text-body-secondary p-2 me-1"><i class="bi bi-paperclip text-primary me-1"></i>${escapeHtml(a.original_name)}</span>`;
+                attBadges += `<span class="badge bg-body-tertiary border border-secondary border-opacity-25 text-body-secondary p-2 d-inline-flex align-items-center gap-1" style="max-width: 100%;" title="${escapeHtml(a.original_name)}"><i class="bi bi-paperclip text-primary flex-shrink-0"></i><span class="text-truncate">${escapeHtml(a.original_name)}</span></span>`;
             });
 
             card.innerHTML = `
@@ -699,20 +699,20 @@ $hljsHref = $theme === 'light'
 
                 <div class="card-full-body">
                     <div class="d-flex align-items-start justify-content-between gap-2 mb-3 pb-3 border-bottom border-secondary border-opacity-10">
-                        <div class="d-flex align-items-start gap-2">
-                            <div class="badge bg-primary bg-opacity-25 text-primary rounded-circle p-2"><i class="bi bi-person-fill"></i></div>
-                            <div>
+                        <div class="d-flex align-items-start gap-2 flex-grow-1" style="min-width: 0;">
+                            <div class="badge bg-primary bg-opacity-25 text-primary rounded-circle p-2 flex-shrink-0"><i class="bi bi-person-fill"></i></div>
+                            <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
                                 <div class="d-flex align-items-center flex-wrap gap-2">
                                     <span class="small fw-bold">${escapeHtml(I18N.card_you)}</span>
                                     <span class="text-body-secondary user-msg-time" style="font-size: 0.72rem;" title="${escapeHtml(I18N.card_sent_at)}">
                                         <i class="bi bi-clock me-1"></i>${escapeHtml(formattedUserDate)}
                                     </span>
                                 </div>
-                                <div class="text-body-secondary mt-1 small" style="white-space: pre-wrap;">${escapeHtml(userPrompt)}</div>
-                                ${attBadges ? `<div class="mt-2">${attBadges}</div>` : ''}
+                                <div class="text-body-secondary mt-1 small" style="white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHtml(userPrompt)}</div>
+                                ${attBadges ? `<div class="mt-2 d-flex flex-wrap gap-1">${attBadges}</div>` : ''}
                             </div>
                         </div>
-                        <button class="btn btn-sm btn-link text-body-secondary p-0 text-decoration-none" onclick="this.closest('.exchange-card').classList.add('collapsed-view')" title="${escapeHtml(I18N.card_collapse)}">
+                        <button class="btn btn-sm btn-link text-body-secondary p-0 text-decoration-none flex-shrink-0" onclick="this.closest('.exchange-card').classList.add('collapsed-view')" title="${escapeHtml(I18N.card_collapse)}">
                             <i class="bi bi-arrows-collapse"></i>
                         </button>
                     </div>
@@ -920,9 +920,10 @@ $hljsHref = $theme === 'light'
                 return;
             }
             preview.innerHTML = pendingAttachments.map((f, idx) => `
-                <span class="badge bg-body-tertiary border border-primary border-opacity-50 text-body p-2 d-flex align-items-center gap-2">
-                    <i class="bi bi-file-earmark-check text-primary"></i> ${escapeHtml(f.original_name)}
-                    <i class="bi bi-x-circle text-danger" role="button" onclick="removeAttachment(${idx})"></i>
+                <span class="badge bg-body-tertiary border border-primary border-opacity-50 text-body p-2 d-inline-flex align-items-center gap-2" style="max-width: 100%;" title="${escapeHtml(f.original_name)}">
+                    <i class="bi bi-file-earmark-check text-primary flex-shrink-0"></i>
+                    <span class="text-truncate">${escapeHtml(f.original_name)}</span>
+                    <i class="bi bi-x-circle text-danger flex-shrink-0" role="button" onclick="removeAttachment(${idx})"></i>
                 </span>
             `).join('');
         }
