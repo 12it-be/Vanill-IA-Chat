@@ -492,6 +492,7 @@ $hljsHref = $theme === 'light'
         let currentConversationSystemPrompt = '';
         let pendingAttachments = [];
         let isStreaming = false;
+        let activeAbortController = null;
 
         function syncThemeAssets(theme) {
             const iconDesktop = document.querySelector('#themeToggleBtn i');
@@ -976,13 +977,36 @@ $hljsHref = $theme === 'light'
             renderPendingAttachments();
         }
 
+        function setSendButtonMode(streaming) {
+            const btn = document.getElementById('sendBtn');
+            if (!btn) return;
+            if (streaming) {
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-danger');
+                btn.innerHTML = '<i class="bi bi-stop-fill"></i>';
+                btn.title = 'Stopper la requête';
+            } else {
+                btn.classList.remove('btn-danger');
+                btn.classList.add('btn-primary');
+                btn.innerHTML = '<i class="bi bi-arrow-up"></i>';
+                btn.title = 'Envoyer';
+            }
+            btn.disabled = false;
+        }
+
         async function sendMessage() {
-            if (isStreaming) return;
+            if (isStreaming) {
+                if (activeAbortController) {
+                    activeAbortController.abort();
+                }
+                return;
+            }
             const prompt = tx.value.trim();
             if (!prompt && pendingAttachments.length === 0) return;
 
             isStreaming = true;
-            document.getElementById('sendBtn').disabled = true;
+            activeAbortController = new AbortController();
+            setSendButtonMode(true);
 
             const currentFiles = [...pendingAttachments];
             const attachmentIds = currentFiles.map(f => f.id);
@@ -1003,11 +1027,28 @@ $hljsHref = $theme === 'light'
             const aiTimeEl = card.querySelector('.ai-msg-time');
 
             let accumulatedText = '';
+            let currentStatusText = 'Connexion au serveur…';
+            const startedAt = Date.now();
+
+            function renderWaitingStatus() {
+                if (accumulatedText) return;
+                const sec = Math.floor((Date.now() - startedAt) / 1000);
+                responseBody.innerHTML = `
+                    <div class="d-flex align-items-center flex-wrap gap-2 text-body-secondary small py-1">
+                        <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                        <span>${escapeHtml(currentStatusText)}</span>
+                        <span class="badge bg-secondary bg-opacity-25 text-body-secondary font-monospace">${sec}s</span>
+                    </div>`;
+            }
+
+            renderWaitingStatus();
+            const statusTimer = setInterval(renderWaitingStatus, 1000);
 
             try {
                 const response = await fetch(`${BASE_URL}/api/chat/stream`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    signal: activeAbortController.signal,
                     body: JSON.stringify({
                         prompt: prompt,
                         conversation_id: currentConversationId,
@@ -1056,13 +1097,18 @@ $hljsHref = $theme === 'light'
                                 userTimeEl.innerHTML = `<i class="bi bi-clock me-1"></i>${escapeHtml(formatMessageDateTime(payload.user_created_at))}`;
                             }
                             bumpConversationInSidebar(payload.conversation_id, payload.title, payload.updated_at);
+                        } else if (eventType === 'status') {
+                            currentStatusText = payload.message || currentStatusText;
+                            renderWaitingStatus();
                         } else if (eventType === 'delta') {
+                            clearInterval(statusTimer);
                             accumulatedText += payload.text;
                             responseBody.innerHTML = renderMarkdown(accumulatedText);
                             scrollToBottom();
                         } else if (eventType === 'memory_saved') {
                             costLabel.innerHTML = `<span class="badge bg-primary bg-opacity-25 text-primary me-2">${escapeHtml(I18N.card_memory_saved)}</span>`;
                         } else if (eventType === 'done') {
+                            clearInterval(statusTimer);
                             responseBody.innerHTML = renderMarkdown(accumulatedText);
                             costLabel.innerHTML += `${payload.tokens_in + payload.tokens_out} ${I18N.card_tokens}`;
                             if (aiTimeEl) {
@@ -1073,15 +1119,28 @@ $hljsHref = $theme === 'light'
                             updateQuotaDisplay(payload.credits_balance, payload.credits_limit);
                             highlightCodeBlocks(responseBody);
                         } else if (eventType === 'error') {
-                            responseBody.innerHTML = `<div class="alert alert-danger py-2 small mb-0">${escapeHtml(payload.message)}</div>`;
+                            clearInterval(statusTimer);
+                            responseBody.innerHTML = `<div class="alert alert-danger py-2 small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>${escapeHtml(payload.message)}</div>`;
                         }
                     }
                 }
             } catch (err) {
-                responseBody.innerHTML = `<div class="alert alert-danger py-2 small mb-0">${escapeHtml(err.message)}</div>`;
+                clearInterval(statusTimer);
+                if (err.name === 'AbortError') {
+                    if (accumulatedText) {
+                        responseBody.innerHTML = renderMarkdown(accumulatedText) + `<div class="text-warning small mt-2"><i class="bi bi-stop-circle me-1"></i>Génération interrompue.</div>`;
+                        highlightCodeBlocks(responseBody);
+                    } else {
+                        responseBody.innerHTML = `<div class="alert alert-warning py-2 small mb-0"><i class="bi bi-stop-circle me-1"></i>Requête annulée par l'utilisateur.</div>`;
+                    }
+                } else {
+                    responseBody.innerHTML = `<div class="alert alert-danger py-2 small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>${escapeHtml(err.message)}</div>`;
+                }
             } finally {
+                clearInterval(statusTimer);
                 isStreaming = false;
-                document.getElementById('sendBtn').disabled = false;
+                activeAbortController = null;
+                setSendButtonMode(false);
             }
         }
 

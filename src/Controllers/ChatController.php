@@ -428,6 +428,14 @@ class ChatController
         $fullAiText = '';
 
         try {
+            $initStatus = match ($model['provider']) {
+                'local_image' => 'Connexion au serveur d\'images local…',
+                'local_video' => 'Connexion au serveur vidéo local…',
+                'local'       => 'Connexion au modèle local…',
+                default       => 'Connexion au modèle IA…',
+            };
+            $this->sendSseEvent('status', ['message' => $initStatus]);
+
             $provider = $this->instantiateProvider($model);
 
             $usage = $provider->streamChat(
@@ -435,7 +443,10 @@ class ChatController
                 $preparedAttachments,
                 [
                     'system_prompt' => $systemPrompt,
-                    'max_tokens'    => (int)$model['max_output_tokens']
+                    'max_tokens'    => (int)$model['max_output_tokens'],
+                    'on_status'     => function (string $msg) {
+                        $this->sendSseEvent('status', ['message' => $msg]);
+                    },
                 ],
                 function (string $delta) use (&$fullAiText) {
                     $fullAiText .= $delta;

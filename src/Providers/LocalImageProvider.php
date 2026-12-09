@@ -94,6 +94,14 @@ class LocalImageProvider implements LLMProviderInterface
             $payload['image_b64']  = $imagesB64[0];
         }
 
+        $onStatus = is_callable($options['on_status'] ?? null) ? $options['on_status'] : null;
+        if ($onStatus) {
+            $actionLabel = !empty($imagesB64)
+                ? 'Chargement du modèle & édition de la photo sur la GPU…'
+                : 'Chargement du modèle & génération de l\'image sur la GPU…';
+            $onStatus($actionLabel);
+        }
+
         $headers = ['Content-Type: application/json'];
         if ($apiKey !== '') {
             $headers[] = "Authorization: Bearer {$apiKey}";

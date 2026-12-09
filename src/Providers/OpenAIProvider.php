@@ -18,7 +18,7 @@ class OpenAIProvider implements LLMProviderInterface
         $this->isLocal = $isLocal;
     }
 
-    private function resolveEndpoint(): string
+    private function resolveEndpoint(?callable $onStatus = null): string
     {
         $raw = trim((string)($this->config['base_url'] ?? ''));
         if ($raw === '' && $this->isLocal) {
@@ -58,6 +58,9 @@ class OpenAIProvider implements LLMProviderInterface
                 $imgRaw = trim((string)Env::get('LOCAL_IMAGE_BASE_URL', ''));
                 $imgKey = trim((string)Env::get('LOCAL_IMAGE_API_KEY', Env::get('LOCAL_LLM_API_KEY', '')));
                 if ($imgRaw !== '') {
+                    if ($onStatus) {
+                        $onStatus('Bascule VRAM : déchargement image & réveil du modèle texte…');
+                    }
                     foreach (array_filter(array_map('trim', explode(',', $imgRaw))) as $imgBase) {
                         $uCh = curl_init(rtrim($imgBase, '/') . '/unload?restore_llm=true');
                         $uHeaders = $imgKey !== '' ? ["Authorization: Bearer {$imgKey}"] : [];
@@ -72,9 +75,13 @@ class OpenAIProvider implements LLMProviderInterface
                         curl_close($uCh);
                         if ($uRes !== false) {
                             for ($w = 0; $w < 12; $w++) {
-                                echo ": keepalive\n\n";
-                                if (ob_get_level() > 0) { @ob_flush(); }
-                                flush();
+                                if ($onStatus) {
+                                    $onStatus('Chargement du modèle local en VRAM…');
+                                } else {
+                                    echo ": keepalive\n\n";
+                                    if (ob_get_level() > 0) { @ob_flush(); }
+                                    flush();
+                                }
                                 sleep(2);
                                 foreach ($candidates as $base) {
                                     $hUrl = preg_replace('#/v1(/chat/completions)?$#', '', rtrim($base, '/')) . '/health';
@@ -179,12 +186,17 @@ class OpenAIProvider implements LLMProviderInterface
             }
         };
 
-        $endpoint = $this->resolveEndpoint();
+        $onStatus = is_callable($options['on_status'] ?? null) ? $options['on_status'] : null;
+        $endpoint = $this->resolveEndpoint($onStatus);
+        if ($onStatus) {
+            $onStatus($this->isLocal ? 'Traitement du prompt sur la GPU…' : 'En attente de la réponse…');
+        }
         $headers  = ["Content-Type: application/json"];
         if ($apiKey !== '') {
             $headers[] = "Authorization: Bearer {$apiKey}";
         }
 
+        $reasoningNotified = false;
         $ch = curl_init($endpoint);
         curl_setopt_array($ch, [
             CURLOPT_POST             => true,
@@ -198,7 +210,7 @@ class OpenAIProvider implements LLMProviderInterface
                 $sendKeepalive();
                 return 0;
             },
-            CURLOPT_WRITEFUNCTION    => function ($ch, $chunk) use (&$buffer, &$rawErrorBody, &$inputTokens, &$outputTokens, &$lastBeat, $onChunk, $sendKeepalive) {
+            CURLOPT_WRITEFUNCTION    => function ($ch, $chunk) use (&$buffer, &$rawErrorBody, &$inputTokens, &$outputTokens, &$lastBeat, &$reasoningNotified, $onChunk, $onStatus, $sendKeepalive) {
                 $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 if ($httpCode >= 400) {
                     $rawErrorBody .= $chunk;
@@ -224,7 +236,10 @@ class OpenAIProvider implements LLMProviderInterface
                             $lastBeat = time();
                             $onChunk($delta);
                         } else {
-                            // Maintient la connexion SSE active pendant la réflexion (reasoning_content)
+                            if (!$reasoningNotified && !empty($data['choices'][0]['delta']['reasoning_content']) && $onStatus) {
+                                $reasoningNotified = true;
+                                $onStatus('Réflexion du modèle en cours…');
+                            }
                             $sendKeepalive();
                         }
                         if (!empty($data['usage'])) {
