@@ -62,6 +62,14 @@ class ChatController
         $stmtConv->execute([$user['id']]);
         $conversations = $stmtConv->fetchAll();
 
+        $hasLocalGpuModel = false;
+        foreach ($models as $m) {
+            if (in_array($m['provider'] ?? '', ['local_image', 'local_video', 'local'], true)) {
+                $hasLocalGpuModel = true;
+                break;
+            }
+        }
+
         $csrfToken = Security::generateCsrf();
         require __DIR__ . '/../Views/chat.php';
     }
@@ -573,7 +581,9 @@ class ChatController
             ob_end_flush();
         }
         ob_implicit_flush(true);
-        ignore_user_abort(false);
+        // Pour les générations GPU locales (images/vidéos), continuer jusqu'à la sauvegarde BDD même si le téléphone passe en veille
+        $keepAliveOnDisconnect = in_array($model['provider'], ['local_image', 'local_video'], true);
+        ignore_user_abort($keepAliveOnDisconnect);
 
         header('Content-Type: text/event-stream');
         header('Cache-Control: no-cache, no-transform');

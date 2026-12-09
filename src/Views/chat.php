@@ -383,10 +383,10 @@ $hljsHref = $theme === 'light'
         <div class="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
 
             <!-- Mini-Badge GPU RTX en direct -->
-            <button type="button" id="gpuStatusPill" class="gpu-pill d-none text-body" onclick="openGpuControlModal()" title="Statut GPU & Pilotage VRAM en direct">
+            <button type="button" id="gpuStatusPill" class="gpu-pill <?= !empty($hasLocalGpuModel) ? '' : 'd-none' ?> text-body" onclick="openGpuControlModal()" title="Statut GPU & Pilotage VRAM en direct">
                 <span id="gpuDot" class="gpu-dot offline"></span>
-                <span id="gpuPillText" class="font-monospace d-none d-lg-inline">GPU</span>
-                <span class="d-lg-none fw-semibold">GPU</span>
+                <span id="gpuPillText" class="font-monospace d-none d-lg-inline">GPU…</span>
+                <span id="gpuPillCompact" class="font-monospace d-lg-none fw-semibold" style="font-size:0.72rem;">GPU</span>
             </button>
 
             <!-- Jauge Quota en % -->
@@ -1668,6 +1668,7 @@ $hljsHref = $theme === 'light'
             let accumulatedText = '';
             let currentStatusText = 'Connexion au serveur…';
             const startedAt = Date.now();
+            const expectedCardsCount = document.querySelectorAll('#cardsContainer .exchange-card').length;
 
             function renderWaitingStatus() {
                 if (accumulatedText) return;
@@ -1779,6 +1780,17 @@ $hljsHref = $theme === 'light'
                     } else {
                         responseBody.innerHTML = `<div class="alert alert-warning py-2 small mb-0"><i class="bi bi-stop-circle me-1"></i>Requête annulée par l'utilisateur.</div>`;
                     }
+                } else if (currentConversationId && /failed to fetch|load failed|network|aborted|fetch/i.test(String(err.message || ''))) {
+                    // Connexion interrompue (ex: téléphone passé en veille ou changement d'app sur Edge) -> reprise auto sans recharger !
+                    startAutoRecovery({
+                        conversationId: currentConversationId,
+                        expectedAssistantIndex: expectedCardsCount - 1,
+                        responseBody,
+                        costLabel,
+                        aiTimeEl,
+                        modelLabel,
+                        startedAt
+                    });
                 } else {
                     responseBody.innerHTML = `<div class="alert alert-danger py-2 small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>${escapeHtml(err.message)}</div>`;
                 }
@@ -2612,16 +2624,19 @@ $hljsHref = $theme === 'light'
 
                 const dot = document.getElementById('gpuDot');
                 const pillText = document.getElementById('gpuPillText');
+                const pillCompact = document.getElementById('gpuPillCompact');
 
                 if (!data.online) {
                     if (dot) dot.className = 'gpu-dot offline';
                     if (pillText) pillText.textContent = 'GPU hors ligne';
+                    if (pillCompact) pillCompact.textContent = 'OFF';
                 } else {
                     const usedGb = ((data.gpu?.vram_used_mb || 0) / 1024).toFixed(1);
                     const totalGb = ((data.gpu?.vram_total_mb || 0) / 1024).toFixed(0);
                     const temp = data.gpu?.temp_c ?? 0;
                     if (dot) dot.className = data.busy ? 'gpu-dot busy' : 'gpu-dot online';
                     if (pillText) pillText.textContent = `${data.active_label || 'GPU'} · ${usedGb}/${totalGb}G · ${temp}°C`;
+                    if (pillCompact) pillCompact.textContent = `${Math.round((data.gpu?.vram_used_mb || 0) / 1024)}G·${temp}°`;
                 }
 
                 renderGpuModal(data);
@@ -2761,6 +2776,88 @@ $hljsHref = $theme === 'light'
                 }
             }
         }
+
+        // === REPRISE AUTOMATIQUE MOBILE (APP EN ARRIÈRE-PLAN / VEILLE) ===
+        let activeRecovery = null;
+
+        function startAutoRecovery(ctx) {
+            if (activeRecovery && activeRecovery.timer) {
+                clearInterval(activeRecovery.timer);
+            }
+            const maxWaitMs = 240000; // 4 min max (vidéo Wan 2.2)
+            activeRecovery = Object.assign({}, ctx, { running: true, checking: false });
+
+            const renderRecoveryStatus = () => {
+                if (!activeRecovery || !activeRecovery.running) return;
+                const sec = Math.floor((Date.now() - activeRecovery.startedAt) / 1000);
+                activeRecovery.responseBody.innerHTML = `
+                    <div class="d-flex align-items-center flex-wrap gap-2 text-info small py-1">
+                        <span class="spinner-border spinner-border-sm" role="status"></span>
+                        <span>Reprise de la connexion après mise en veille… Récupération de la réponse…</span>
+                        <span class="badge bg-info bg-opacity-25 text-info font-monospace">${sec}s</span>
+                    </div>`;
+            };
+
+            const checkOnce = async () => {
+                if (!activeRecovery || !activeRecovery.running || activeRecovery.checking) return;
+                if (currentConversationId !== activeRecovery.conversationId) {
+                    clearInterval(activeRecovery.timer);
+                    activeRecovery = null;
+                    return;
+                }
+                if ((Date.now() - activeRecovery.startedAt) > maxWaitMs) {
+                    clearInterval(activeRecovery.timer);
+                    activeRecovery.responseBody.innerHTML = `<div class="alert alert-warning py-2 small mb-0"><i class="bi bi-wifi-off me-1"></i>Connexion interrompue. <a href="javascript:void(0)" class="alert-link" onclick="loadConversation('${escapeHtml(activeRecovery.conversationId)}')">Actualiser la conversation</a></div>`;
+                    activeRecovery = null;
+                    return;
+                }
+                activeRecovery.checking = true;
+                try {
+                    const res = await fetch(`${BASE_URL}/api/conversations/${activeRecovery.conversationId}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const msgs = data.messages || [];
+                        const assistantMsgs = msgs.filter(m => m.role === 'assistant');
+                        if (assistantMsgs.length > activeRecovery.expectedAssistantIndex) {
+                            const lastAi = assistantMsgs[assistantMsgs.length - 1];
+                            clearInterval(activeRecovery.timer);
+                            activeRecovery.running = false;
+                            activeRecovery.responseBody.innerHTML = renderMarkdown(lastAi.content || '');
+                            highlightCodeBlocks(activeRecovery.responseBody);
+                            if (activeRecovery.costLabel) {
+                                const toks = parseInt(lastAi.tokens_input || 0, 10) + parseInt(lastAi.tokens_output || 0, 10);
+                                if (toks > 0) activeRecovery.costLabel.textContent = `${toks} ${I18N.card_tokens}`;
+                            }
+                            if (activeRecovery.aiTimeEl && lastAi.created_at) {
+                                activeRecovery.aiTimeEl.innerHTML = `<i class="bi bi-clock me-1"></i>${escapeHtml(formatMessageDateTime(lastAi.created_at))}`;
+                            }
+                            scrollToBottom();
+                            refreshGpuStatus(false);
+                            activeRecovery = null;
+                            return;
+                        }
+                    }
+                } catch (e) {}
+                if (activeRecovery) {
+                    activeRecovery.checking = false;
+                    renderRecoveryStatus();
+                }
+            };
+
+            renderRecoveryStatus();
+            activeRecovery.checkOnce = checkOnce;
+            activeRecovery.timer = setInterval(checkOnce, 2500);
+            checkOnce();
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                refreshGpuStatus(false);
+                if (activeRecovery && typeof activeRecovery.checkOnce === 'function') {
+                    activeRecovery.checkOnce();
+                }
+            }
+        });
 
         // Initialisation complète + PWA Service Worker
         document.querySelectorAll('#conversationList .conv-item').forEach(el => ensureCustomFolderPill(el.dataset.folder || ''));

@@ -149,10 +149,9 @@ class LocalVideoProvider implements LLMProviderInterface
             CURLOPT_TIMEOUT          => 0,
             CURLOPT_NOPROGRESS       => false,
             CURLOPT_PROGRESSFUNCTION => static function () use ($sendKeepalive): int {
-                if (connection_aborted()) {
-                    return 1;
+                if (!connection_aborted()) {
+                    $sendKeepalive();
                 }
-                $sendKeepalive();
                 return 0;
             },
         ]);
