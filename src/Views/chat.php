@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 use VanillIA\Core\I18n;
 
 $lang = $lang ?? I18n::getLang();
@@ -147,7 +147,7 @@ $hljsHref = $theme === 'light'
     <!-- HEADER COCKPIT RESPONSIVE -->
     <header class="border-bottom border-secondary border-opacity-25 bg-body px-2 px-md-3 py-2 d-flex align-items-center justify-content-between gap-2 flex-nowrap">
 
-        <!-- Partie Gauche : Menu Historique + Logo + ModÃ¨le + Bouton Nouveau -->
+        <!-- Partie Gauche : Menu Historique + Logo + Modèle + Bouton Nouveau -->
         <div class="d-flex align-items-center gap-1 gap-sm-2 min-w-0 flex-grow-1">
             <button class="btn btn-sm btn-outline-secondary border-0 flex-shrink-0" data-bs-toggle="offcanvas" data-bs-target="#sidebarHistory" title="<?= htmlspecialchars(I18n::t('chat_history')) ?>">
                 <i class="bi bi-layout-sidebar fs-5"></i>
@@ -158,7 +158,7 @@ $hljsHref = $theme === 'light'
             <select id="modelSelector" class="form-select form-select-sm bg-body-tertiary border-secondary border-opacity-25 fw-medium model-select">
                 <?php foreach ($models as $m): ?>
                     <option value="<?= (int)$m['id'] ?>" <?= $m['is_default'] ? 'selected' : '' ?>>
-                        âœ¦ <?= htmlspecialchars($m['display_name']) ?><?= ($m['min_role'] ?? 'user') === 'admin' ? ' [Admin]' : '' ?>
+                        ✦ <?= htmlspecialchars($m['display_name']) ?><?= ($m['min_role'] ?? 'user') === 'admin' ? ' [Admin]' : '' ?>
                     </option>
                 <?php endforeach; ?>
             </select>
@@ -168,7 +168,7 @@ $hljsHref = $theme === 'light'
             </button>
         </div>
 
-        <!-- Partie Droite : Jauge Quota + Langue + ThÃ¨me + Actions -->
+        <!-- Partie Droite : Jauge Quota + Langue + Thème + Actions -->
         <div class="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
 
             <!-- Jauge Quota en % -->
@@ -183,7 +183,7 @@ $hljsHref = $theme === 'light'
                 </div>
             </div>
 
-            <!-- SÃ©lecteur Langue FR / EN + Switch ThÃ¨me (Desktop & Tablet) -->
+            <!-- Sélecteur Langue FR / EN + Switch Thème (Desktop & Tablet) -->
             <div class="d-none d-md-flex align-items-center gap-1 me-1">
                 <div class="btn-group btn-group-sm" role="group" aria-label="Language">
                     <button type="button" class="btn <?= $lang === 'fr' ? 'btn-primary' : 'btn-outline-secondary' ?> py-0 px-2" style="font-size: 0.75rem;" onclick="switchLanguage('fr')">FR</button>
@@ -219,7 +219,7 @@ $hljsHref = $theme === 'light'
                 </a>
             </div>
 
-            <!-- Menu DÃ©roulant Mobile -->
+            <!-- Menu Déroulant Mobile -->
             <div class="dropdown d-md-none">
                 <button class="btn btn-sm btn-outline-secondary border-0 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-three-dots-vertical fs-5"></i>
@@ -278,7 +278,7 @@ $hljsHref = $theme === 'light'
     <!-- SIDEBAR OFFCANVAS -->
     <div class="offcanvas offcanvas-start bg-body" tabindex="-1" id="sidebarHistory" style="width: 320px;">
         <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
-            <h6 class="offcanvas-title fw-bold mb-0">Vanill-<span class="text-primary">IA</span> Chat â€” <?= htmlspecialchars(I18n::t('chat_conversations')) ?></h6>
+            <h6 class="offcanvas-title fw-bold mb-0">Vanill-<span class="text-primary">IA</span> Chat — <?= htmlspecialchars(I18n::t('chat_conversations')) ?></h6>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
         </div>
         <div class="offcanvas-body d-flex flex-column p-2">
@@ -437,7 +437,7 @@ $hljsHref = $theme === 'light'
         </div>
     </div>
 
-    <!-- MODALE PROMPT DE CONVERSATION PERSONNALISÃ‰ -->
+    <!-- MODALE PROMPT DE CONVERSATION PERSONNALISÉ -->
     <div class="modal fade" id="convPromptModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-secondary border-opacity-25">

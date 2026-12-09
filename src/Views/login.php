@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 use VanillIA\Core\I18n;
 $lang = $lang ?? I18n::getLang();
 $theme = $theme ?? I18n::getTheme();
@@ -79,7 +79,6 @@ $theme = $theme ?? I18n::getTheme();
     </div>
 
     <script>
-        const BASE_URL = <?= json_encode(\VanillIA\Core\Router::basePath()) ?>;
         function syncThemeIcon(theme) {
             const icon = document.querySelector('#themeToggleBtn i');
             if (icon) {
@@ -96,7 +95,7 @@ $theme = $theme ?? I18n::getTheme();
             document.cookie = `vanillia_theme=${next}; path=/; max-age=31536000; SameSite=Lax`;
             syncThemeIcon(next);
             try {
-                await fetch(`${BASE_URL}/api/preferences', {
+                await fetch(`${BASE_URL}/api/preferences`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ theme: next })
@@ -107,7 +106,7 @@ $theme = $theme ?? I18n::getTheme();
         async function switchLanguage(lang) {
             document.cookie = `vanillia_lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
             try {
-                await fetch(`${BASE_URL}/api/preferences', {
+                await fetch(`${BASE_URL}/api/preferences`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ lang })
@@ -116,6 +115,7 @@ $theme = $theme ?? I18n::getTheme();
             window.location.reload();
         }
 
+        const BASE_URL = <?= json_encode(\VanillIA\Core\Router::basePath()) ?>;
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const errBox = document.getElementById('loginError');
@@ -125,7 +125,7 @@ $theme = $theme ?? I18n::getTheme();
 
             const formData = Object.fromEntries(new FormData(e.target));
             try {
-                const res = await fetch(`${BASE_URL}/api/auth/login', {
+                const res = await fetch(`${BASE_URL}/api/auth/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(formData)

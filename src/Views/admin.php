@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 use VanillIA\Core\I18n;
 
 $lang = $lang ?? I18n::getLang();
@@ -227,7 +227,7 @@ $theme = $theme ?? I18n::getTheme();
             </div>
         </div>
 
-        <!-- 3. Gestion des ModÃ¨les IA, RBAC & ClÃ©s API -->
+        <!-- 3. Gestion des Modèles IA, RBAC & Clés API -->
         <div class="admin-card p-4 mb-4 shadow-sm">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
@@ -330,7 +330,7 @@ $theme = $theme ?? I18n::getTheme();
         </div>
     </div>
 
-    <!-- Modale DÃ©tails Consommation Utilisateur -->
+    <!-- Modale Détails Consommation Utilisateur -->
     <div class="modal fade" id="userUsageModal" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content border-secondary border-opacity-25">
@@ -414,7 +414,7 @@ $theme = $theme ?? I18n::getTheme();
         </div>
     </div>
 
-    <!-- Modale Ajout ModÃ¨le IA -->
+    <!-- Modale Ajout Modèle IA -->
     <div class="modal fade" id="newModelModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-secondary border-opacity-25">
@@ -463,7 +463,7 @@ $theme = $theme ?? I18n::getTheme();
                     </div>
                     <div class="mb-2">
                         <label class="small text-body-secondary">URL Endpoint (Local / OpenAI-compatible)</label>
-                        <input type="text" id="nmUrl" class="form-control form-control-sm bg-body-tertiary font-monospace" placeholder="http://127.0.0.1:8080 (vide = dÃ©faut / .env)">
+                        <input type="text" id="nmUrl" class="form-control form-control-sm bg-body-tertiary font-monospace" placeholder="http://127.0.0.1:8080 (vide = défaut / .env)">
                     </div>
                     <div class="mb-3">
                         <label class="small text-body-secondary"><?= htmlspecialchars(I18n::t('admin_nm_key')) ?></label>
@@ -503,7 +503,7 @@ $theme = $theme ?? I18n::getTheme();
         </div>
     </div>
 
-    <!-- Modale CrÃ©ation Utilisateur -->
+    <!-- Modale Création Utilisateur -->
     <div class="modal fade" id="newUserModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-secondary border-opacity-25">
