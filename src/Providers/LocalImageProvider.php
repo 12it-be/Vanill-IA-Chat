@@ -167,17 +167,16 @@ class LocalImageProvider implements LLMProviderInterface
         $seed    = $data['seed'] ?? null;
         $mode    = $data['mode'] ?? null;
 
+        $modelLabel = $mode ?: ($this->modelId ?: 'Local');
         $meta = [];
-        if ($mode !== null) {
-            $meta[] = $mode;
-        }
         if ($elapsed !== null) {
             $meta[] = "{$elapsed}s";
         }
         if ($seed !== null) {
             $meta[] = "seed: {$seed}";
         }
-        $caption = !empty($meta) ? ("\n\n*" . ($this->modelId ?: 'Local Image') . " — " . implode(' · ', $meta) . "*") : '';
+        $suffix  = !empty($meta) ? (' · ' . implode(' · ', $meta)) : '';
+        $caption = "\n\n*Image — {$modelLabel}{$suffix}*";
 
         $markdown = "![Image générée]({$imgUrl}){$caption}";
         $onChunk($markdown);
