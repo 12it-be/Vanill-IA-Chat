@@ -6,11 +6,14 @@ class Security
 {
     public static function hashPassword(string $password): string
     {
-        $algo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
-        $options = ($algo === PASSWORD_ARGON2ID)
-            ? ['memory_cost' => 65536, 'time_cost' => 4, 'threads' => 2]
-            : [];
-        return password_hash($password, $algo, $options);
+        if (defined('PASSWORD_ARGON2ID')) {
+            return password_hash($password, \constant('PASSWORD_ARGON2ID'), [
+                'memory_cost' => 65536,
+                'time_cost'   => 4,
+                'threads'     => 2
+            ]);
+        }
+        return password_hash($password, PASSWORD_DEFAULT);
     }
 
     public static function verifyPassword(string $password, string $hash): bool
@@ -20,11 +23,14 @@ class Security
 
     public static function needsRehash(string $hash): bool
     {
-        $algo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
-        $options = ($algo === PASSWORD_ARGON2ID)
-            ? ['memory_cost' => 65536, 'time_cost' => 4, 'threads' => 2]
-            : [];
-        return password_needs_rehash($hash, $algo, $options);
+        if (defined('PASSWORD_ARGON2ID')) {
+            return password_needs_rehash($hash, \constant('PASSWORD_ARGON2ID'), [
+                'memory_cost' => 65536,
+                'time_cost'   => 4,
+                'threads'     => 2
+            ]);
+        }
+        return password_needs_rehash($hash, PASSWORD_DEFAULT);
     }
 
     public static function generateCsrf(): string
