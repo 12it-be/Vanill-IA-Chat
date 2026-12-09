@@ -8,6 +8,13 @@ $theme = $theme ?? I18n::getTheme();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0d6efd">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Vanill-IA">
+    <link rel="manifest" href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/manifest.json')) ?>">
+    <link rel="icon" type="image/svg+xml" href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/assets/icon.svg')) ?>">
+    <link rel="apple-touch-icon" href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/assets/icon-192.png')) ?>">
     <title><?= htmlspecialchars(I18n::t('login_title')) ?></title>
     <script>
         (function () {

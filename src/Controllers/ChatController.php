@@ -17,6 +17,7 @@ use VanillIA\Providers\OpenAIProvider;
 use VanillIA\Providers\VertexGeminiProvider;
 use VanillIA\Services\FileProcessorService;
 use VanillIA\Services\MemoryService;
+use VanillIA\Services\WebSearchService;
 
 class ChatController
 {
@@ -57,7 +58,7 @@ class ChatController
             $models = $db->query("SELECT id, provider, model_identifier, display_name, min_role, is_default, cost_input_per_1m, cost_output_per_1m FROM ai_models WHERE is_enabled = 1 AND min_role = 'user' ORDER BY is_default DESC, id ASC")->fetchAll();
         }
 
-        $stmtConv = $db->prepare("SELECT id, title, model_id, system_prompt, is_pinned, updated_at FROM conversations WHERE user_id = ? AND is_archived = 0 ORDER BY is_pinned DESC, updated_at DESC LIMIT 50");
+        $stmtConv = $db->prepare("SELECT id, title, model_id, system_prompt, is_pinned, folder, updated_at FROM conversations WHERE user_id = ? AND is_archived = 0 ORDER BY is_pinned DESC, updated_at DESC LIMIT 80");
         $stmtConv->execute([$user['id']]);
         $conversations = $stmtConv->fetchAll();
 
@@ -149,9 +150,88 @@ class ChatController
         $db = Database::getInstance();
         $this->ensurePinnedColumn($db);
 
-        $stmt = $db->prepare("SELECT id, title, model_id, system_prompt, is_pinned, updated_at FROM conversations WHERE user_id = ? AND is_archived = 0 ORDER BY is_pinned DESC, updated_at DESC LIMIT 50");
+        $stmt = $db->prepare("SELECT id, title, model_id, system_prompt, is_pinned, folder, updated_at FROM conversations WHERE user_id = ? AND is_archived = 0 ORDER BY is_pinned DESC, updated_at DESC LIMIT 80");
         $stmt->execute([(int)$_SESSION['user_id']]);
         echo json_encode(['conversations' => $stmt->fetchAll()]);
+    }
+
+    public function searchConversations(): void
+    {
+        header('Content-Type: application/json');
+        if (empty($_SESSION['user_id'])) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Non connecté']);
+            return;
+        }
+
+        $q = trim((string)($_GET['q'] ?? ''));
+        $userId = (int)$_SESSION['user_id'];
+        $db = Database::getInstance();
+        $this->ensurePinnedColumn($db);
+
+        if ($q === '') {
+            echo json_encode(['results' => []]);
+            return;
+        }
+
+        $like = '%' . $q . '%';
+        $stmt = $db->prepare("
+            SELECT c.id, c.title, c.is_pinned, c.folder, c.updated_at,
+                   (SELECT m.content FROM messages m WHERE m.conversation_id = c.id AND m.content LIKE ? ORDER BY m.id DESC LIMIT 1) AS match_snippet
+            FROM conversations c
+            WHERE c.user_id = ? AND c.is_archived = 0
+              AND (
+                  c.title LIKE ?
+                  OR EXISTS (SELECT 1 FROM messages m2 WHERE m2.conversation_id = c.id AND m2.content LIKE ?)
+              )
+            ORDER BY c.is_pinned DESC, c.updated_at DESC
+            LIMIT 30
+        ");
+        $stmt->execute([$like, $userId, $like, $like]);
+        $rows = $stmt->fetchAll();
+
+        foreach ($rows as &$r) {
+            if (!empty($r['match_snippet'])) {
+                $plain = trim(preg_replace('/\s+/', ' ', strip_tags((string)$r['match_snippet'])));
+                $pos = mb_stripos($plain, $q);
+                if ($pos !== false) {
+                    $start = max(0, $pos - 30);
+                    $r['match_snippet'] = ($start > 0 ? '…' : '') . mb_substr($plain, $start, 110) . (mb_strlen($plain) > $start + 110 ? '…' : '');
+                } else {
+                    $r['match_snippet'] = mb_substr($plain, 0, 110);
+                }
+            }
+        }
+        unset($r);
+
+        echo json_encode(['results' => $rows], JSON_UNESCAPED_UNICODE);
+    }
+
+    public function updateConversationFolder(array $params): void
+    {
+        header('Content-Type: application/json');
+        if (empty($_SESSION['user_id'])) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Non connecté']);
+            return;
+        }
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
+            return;
+        }
+
+        $convId = (string)($params['id'] ?? '');
+        $input  = json_decode(file_get_contents('php://input'), true) ?? [];
+        $folder = mb_substr(trim(preg_replace('/\s+/', ' ', (string)($input['folder'] ?? ''))), 0, 40);
+
+        $db = Database::getInstance();
+        $this->ensurePinnedColumn($db);
+
+        $stmt = $db->prepare("UPDATE conversations SET folder = ?, updated_at = updated_at WHERE id = ? AND user_id = ?");
+        $stmt->execute([$folder !== '' ? $folder : null, $convId, (int)$_SESSION['user_id']]);
+
+        echo json_encode(['success' => true, 'folder' => $folder !== '' ? $folder : null]);
     }
 
     public function getConversation(array $params): void
@@ -415,6 +495,8 @@ class ChatController
         $modelId        = (int)($input['model_id'] ?? $user['default_model_id'] ?? 1);
         $customPrompt   = trim($input['system_prompt'] ?? '');
         $attachmentIds  = is_array($input['attachments'] ?? null) ? $input['attachments'] : [];
+        $webSearch      = !empty($input['web_search']);
+        $mediaOptions   = is_array($input['media_options'] ?? null) ? $input['media_options'] : [];
 
         if ($prompt === '' && empty($attachmentIds)) {
             http_response_code(400);
@@ -510,13 +592,24 @@ class ChatController
         $fullAiText = '';
 
         try {
-            $initStatus = match ($model['provider']) {
-                'local_image' => 'Connexion au serveur d\'images local…',
-                'local_video' => 'Connexion au serveur vidéo local…',
-                'local'       => 'Connexion au modèle local…',
-                default       => 'Connexion au modèle IA…',
-            };
-            $this->sendSseEvent('status', ['message' => $initStatus]);
+            if ($webSearch && $prompt !== '' && !in_array($model['provider'], ['local_image', 'local_video'], true)) {
+                $this->sendSseEvent('status', ['message' => '🌐 Recherche web en direct…']);
+                $webResults = WebSearchService::search($prompt, 6);
+                if (!empty($webResults)) {
+                    $systemPrompt .= "\n\n" . WebSearchService::buildPromptInjection($prompt, $webResults);
+                    $this->sendSseEvent('status', ['message' => '🌐 ' . count($webResults) . ' sources trouvées, rédaction en cours…']);
+                } else {
+                    $this->sendSseEvent('status', ['message' => '🌐 Aucun résultat web exploitable, réponse directe…']);
+                }
+            } else {
+                $initStatus = match ($model['provider']) {
+                    'local_image' => 'Connexion au serveur d\'images local…',
+                    'local_video' => 'Connexion au serveur vidéo local…',
+                    'local'       => 'Connexion au modèle local…',
+                    default       => 'Connexion au modèle IA…',
+                };
+                $this->sendSseEvent('status', ['message' => $initStatus]);
+            }
 
             $provider = $this->instantiateProvider($model);
 
@@ -526,6 +619,7 @@ class ChatController
                 [
                     'system_prompt' => $systemPrompt,
                     'max_tokens'    => (int)$model['max_output_tokens'],
+                    'media_options' => $mediaOptions,
                     'on_status'     => function (string $msg) {
                         $this->sendSseEvent('status', ['message' => $msg]);
                     },

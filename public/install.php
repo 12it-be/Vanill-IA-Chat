@@ -251,6 +251,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 model_id INT UNSIGNED NOT NULL,
                 system_prompt TEXT NULL,
                 is_pinned TINYINT(1) DEFAULT 0,
+                folder VARCHAR(64) NULL DEFAULT NULL,
                 is_archived TINYINT(1) DEFAULT 0,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

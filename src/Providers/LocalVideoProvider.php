@@ -79,14 +79,28 @@ class LocalVideoProvider implements LLMProviderInterface
         $apiKey   = trim((string)($this->config['api_key'] ?? Env::get('LOCAL_VIDEO_API_KEY', Env::get('LOCAL_IMAGE_API_KEY', Env::get('LOCAL_LLM_API_KEY', '')))));
         $endpoint = $this->resolveEndpoint();
 
+        $mediaOpts = is_array($options['media_options'] ?? null) ? $options['media_options'] : [];
+        $allowedVidSizes = ['1280x704', '704x1280', '960x960', '1280x720', '720x1280', '1024x1024'];
+        $vidSize = in_array((string)($mediaOpts['size'] ?? ''), $allowedVidSizes, true) ? (string)$mediaOpts['size'] : '1280x704';
+        $numFrames = (isset($mediaOpts['num_frames']) && is_numeric($mediaOpts['num_frames']))
+            ? max(17, min(121, (int)$mediaOpts['num_frames']))
+            : 65;
+        $vidSteps = (isset($mediaOpts['steps']) && is_numeric($mediaOpts['steps']) && (int)$mediaOpts['steps'] > 0)
+            ? max(10, min(50, (int)$mediaOpts['steps']))
+            : 40;
+
         $payload = [
             'model'          => $this->modelId ?: 'wan2.2-ti2v-5b',
             'prompt'         => $prompt,
-            'num_frames'     => 65,
-            'steps'          => 40,
+            'size'           => $vidSize,
+            'num_frames'     => $numFrames,
+            'steps'          => $vidSteps,
             'guidance_scale' => 5.0,
             'fps'            => 16,
         ];
+        if (isset($mediaOpts['seed']) && $mediaOpts['seed'] !== '' && is_numeric($mediaOpts['seed'])) {
+            $payload['seed'] = max(0, (int)$mediaOpts['seed']);
+        }
 
         $imagesB64 = [];
         foreach ($attachments as $att) {

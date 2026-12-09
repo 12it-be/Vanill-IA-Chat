@@ -73,14 +73,23 @@ class LocalImageProvider implements LLMProviderInterface
         $apiKey   = trim((string)($this->config['api_key'] ?? Env::get('LOCAL_IMAGE_API_KEY', Env::get('LOCAL_LLM_API_KEY', ''))));
         $endpoint = $this->resolveEndpoint();
 
+        $mediaOpts = is_array($options['media_options'] ?? null) ? $options['media_options'] : [];
+        $allowedSizes = ['1024x1024', '1280x720', '720x1280', '1152x896', '896x1152'];
+        $size = in_array((string)($mediaOpts['size'] ?? ''), $allowedSizes, true) ? (string)$mediaOpts['size'] : '1024x1024';
+
         $payload = [
             'model'           => $this->modelId ?: 'z-image-turbo',
             'prompt'          => $prompt,
-            'size'            => '1024x1024',
-            'steps'           => 9,
+            'size'            => $size,
             'guidance_scale'  => 0.0,
             'response_format' => 'b64_json',
         ];
+        if (isset($mediaOpts['steps']) && is_numeric($mediaOpts['steps']) && (int)$mediaOpts['steps'] > 0) {
+            $payload['steps'] = max(2, min(50, (int)$mediaOpts['steps']));
+        }
+        if (isset($mediaOpts['seed']) && $mediaOpts['seed'] !== '' && is_numeric($mediaOpts['seed'])) {
+            $payload['seed'] = max(0, (int)$mediaOpts['seed']);
+        }
 
         // Si une ou plusieurs photos sont jointes dans Vanill-IA Chat, on passe en mode édition (FLUX.2-klein-4B)
         $imagesB64 = [];

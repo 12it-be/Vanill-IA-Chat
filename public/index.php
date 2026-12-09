@@ -62,14 +62,23 @@ $router->get('/', [\VanillIA\Controllers\ChatController::class, 'index']);
 $router->post('/api/chat/stream', [\VanillIA\Controllers\ChatController::class, 'stream']);
 $router->get('/api/quota/usage', [\VanillIA\Controllers\ChatController::class, 'myUsage']);
 $router->get('/api/conversations', [\VanillIA\Controllers\ChatController::class, 'listConversations']);
+$router->get('/api/conversations/search', [\VanillIA\Controllers\ChatController::class, 'searchConversations']);
 $router->get('/api/conversations/{id}', [\VanillIA\Controllers\ChatController::class, 'getConversation']);
 $router->get('/api/conversations/{id}/export', [\VanillIA\Controllers\ChatController::class, 'exportConversation']);
 $router->post('/api/conversations/{id}/prompt', [\VanillIA\Controllers\ChatController::class, 'updateConversationPrompt']);
 $router->post('/api/conversations/{id}/rename', [\VanillIA\Controllers\ChatController::class, 'renameConversation']);
 $router->post('/api/conversations/{id}/pin', [\VanillIA\Controllers\ChatController::class, 'togglePinConversation']);
+$router->post('/api/conversations/{id}/folder', [\VanillIA\Controllers\ChatController::class, 'updateConversationFolder']);
 $router->post('/api/conversations/{id}/delete', [\VanillIA\Controllers\ChatController::class, 'deleteConversation']);
 $router->post('/api/upload', [\VanillIA\Controllers\FileController::class, 'upload']);
+$router->get('/api/media/list', [\VanillIA\Controllers\FileController::class, 'listMedia']);
+$router->post('/api/media/delete', [\VanillIA\Controllers\FileController::class, 'deleteMedia']);
+$router->post('/api/media/reattach', [\VanillIA\Controllers\FileController::class, 'reattachMedia']);
 $router->get('/api/media/{filename}', [\VanillIA\Controllers\FileController::class, 'serveMedia']);
+
+// Pilotage GPU / VRAM Local
+$router->get('/api/system/gpu', [\VanillIA\Controllers\SystemController::class, 'gpuStatus']);
+$router->post('/api/system/vram', [\VanillIA\Controllers\SystemController::class, 'vramControl']);
 
 // Souvenirs (Memory Engine)
 $router->get('/api/memories', [\VanillIA\Controllers\MemoryController::class, 'list']);

@@ -16,6 +16,13 @@ $hljsHref = $theme === 'light'
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0d6efd">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Vanill-IA">
+    <link rel="manifest" href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/manifest.json')) ?>">
+    <link rel="icon" type="image/svg+xml" href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/assets/icon.svg')) ?>">
+    <link rel="apple-touch-icon" href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/assets/icon-192.png')) ?>">
     <title><?= htmlspecialchars(I18n::t('chat_title')) ?></title>
     <script>
         (function () {
@@ -123,6 +130,21 @@ $hljsHref = $theme === 'light'
         .markdown-body pre { position: relative; padding-top: 34px; }
         .code-copy-btn { position: absolute; top: 6px; right: 6px; z-index: 2; font-size: 0.72rem; padding: 2px 8px; border-radius: 6px; background: rgba(33, 38, 45, 0.9); color: #c9d1d9; border: 1px solid rgba(255, 255, 255, 0.14); cursor: pointer; }
         .code-copy-btn:hover { background: #30363d; color: #fff; }
+        .code-preview-btn { position: absolute; top: 6px; right: 86px; z-index: 2; font-size: 0.72rem; padding: 2px 8px; border-radius: 6px; background: rgba(13, 110, 253, 0.25); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.45); cursor: pointer; }
+        .code-preview-btn:hover { background: rgba(13, 110, 253, 0.48); color: #fff; }
+        .media-chain-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; margin-bottom: 10px; }
+        .gpu-pill { font-size: 0.74rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--input-bg); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: border-color .2s; }
+        .gpu-pill:hover { border-color: var(--ui-accent); }
+        .gpu-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+        .gpu-dot.online { background: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.7); }
+        .gpu-dot.busy { background: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.7); animation: micPulse 1s infinite; }
+        .gpu-dot.offline { background: #ef4444; }
+        #webSearchBtn.is-active { color: #38bdf8 !important; background: rgba(56, 189, 248, 0.14); border-radius: 999px; }
+        .studio-bar { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; padding: 8px 12px; font-size: 0.78rem; }
+        .folder-pill { font-size: 0.72rem; padding: 2px 9px; border-radius: 999px; cursor: pointer; }
+        .gallery-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+        .gallery-thumb { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #090a0d; cursor: pointer; }
+        #artifactFrameWrap.mobile-view { max-width: 390px; margin: 0 auto; border: 6px solid #2b303b; border-radius: 26px; overflow: hidden; }
         .markdown-body img, .markdown-body video { max-width: 100%; max-height: 540px; border-radius: 12px; margin: 8px 0; display: block; border: 1px solid rgba(255,255,255,0.12); }
 
         /* === PERSONNALISATION UI 2030 === */
@@ -341,9 +363,12 @@ $hljsHref = $theme === 'light'
 
             <span class="fw-bold d-none d-lg-inline me-1 flex-shrink-0">Vanill-<span class="text-primary">IA</span> <span class="fw-normal text-body-secondary">Chat</span></span>
 
-            <select id="modelSelector" class="form-select form-select-sm bg-body-tertiary border-secondary border-opacity-25 fw-medium model-select">
+            <select id="modelSelector" class="form-select form-select-sm bg-body-tertiary border-secondary border-opacity-25 fw-medium model-select" onchange="onModelSelectionChanged()">
                 <?php foreach ($models as $m): ?>
-                    <option value="<?= (int)$m['id'] ?>" <?= $m['is_default'] ? 'selected' : '' ?>>
+                    <option value="<?= (int)$m['id'] ?>"
+                            data-provider="<?= htmlspecialchars($m['provider']) ?>"
+                            data-identifier="<?= htmlspecialchars($m['model_identifier']) ?>"
+                            <?= $m['is_default'] ? 'selected' : '' ?>>
                         ✦ <?= htmlspecialchars($m['display_name']) ?><?= ($m['min_role'] ?? 'user') === 'admin' ? ' [Admin]' : '' ?>
                     </option>
                 <?php endforeach; ?>
@@ -354,8 +379,15 @@ $hljsHref = $theme === 'light'
             </button>
         </div>
 
-        <!-- Partie Droite : Jauge Quota + Langue + Thème + Actions -->
+        <!-- Partie Droite : Badge GPU + Jauge Quota + Langue + Thème + Actions -->
         <div class="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
+
+            <!-- Mini-Badge GPU RTX en direct -->
+            <button type="button" id="gpuStatusPill" class="gpu-pill d-none text-body" onclick="openGpuControlModal()" title="Statut GPU & Pilotage VRAM en direct">
+                <span id="gpuDot" class="gpu-dot offline"></span>
+                <span id="gpuPillText" class="font-monospace d-none d-lg-inline">GPU</span>
+                <span class="d-lg-none fw-semibold">GPU</span>
+            </button>
 
             <!-- Jauge Quota en % -->
             <div class="d-flex flex-column text-end me-1 px-2 py-1 rounded" role="button" onclick="openMyUsageModal()" title="<?= htmlspecialchars(I18n::t('chat_quota_tooltip')) ?>">
@@ -382,6 +414,10 @@ $hljsHref = $theme === 'light'
 
             <!-- Boutons Desktop -->
             <div class="d-none d-md-flex align-items-center gap-1">
+                <button class="btn btn-sm btn-outline-info border-0 rounded-circle" onclick="openMediaGalleryModal()" title="Galerie Médias (Images & Vidéos)">
+                    <i class="bi bi-images fs-5"></i>
+                </button>
+
                 <button class="btn btn-sm btn-outline-primary border-0 rounded-circle" onclick="openUiCustomModal()" title="Apparence & Personnalisation UI">
                     <i class="bi bi-palette2 fs-5"></i>
                 </button>
@@ -425,6 +461,16 @@ $hljsHref = $theme === 'light'
                         </button>
                     </li>
                     <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <button class="dropdown-item py-2" onclick="openMediaGalleryModal()">
+                            <i class="bi bi-images text-info me-2"></i>Galerie Médias
+                        </button>
+                    </li>
+                    <li id="gpuMenuBtnMobile" class="d-none">
+                        <button class="dropdown-item py-2" onclick="openGpuControlModal()">
+                            <i class="bi bi-gpu-card text-success me-2"></i>Pilotage GPU / VRAM
+                        </button>
+                    </li>
                     <li>
                         <button class="dropdown-item py-2" onclick="openUiCustomModal()">
                             <i class="bi bi-palette2 text-primary me-2"></i>Apparence &amp; UI
@@ -477,25 +523,56 @@ $hljsHref = $theme === 'light'
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
         </div>
         <div class="offcanvas-body d-flex flex-column p-2">
-            <button class="btn btn-primary btn-sm w-100 mb-3 fw-semibold py-2" onclick="startNewConversation()" data-bs-dismiss="offcanvas">
+            <button class="btn btn-primary btn-sm w-100 mb-2 fw-semibold py-2" onclick="startNewConversation()" data-bs-dismiss="offcanvas">
                 <i class="bi bi-plus-circle me-1"></i> <?= htmlspecialchars(I18n::t('chat_new_full')) ?>
             </button>
+
+            <!-- Recherche globale dans l'historique -->
+            <div class="input-group input-group-sm mb-2">
+                <span class="input-group-text bg-body-tertiary border-secondary border-opacity-25 text-body-secondary"><i class="bi bi-search"></i></span>
+                <input type="text" id="convSearchInput" class="form-control bg-body-tertiary border-secondary border-opacity-25" placeholder="Rechercher dans tout l'historique..." oninput="onConversationSearch(this.value)">
+                <button type="button" id="convSearchClearBtn" class="btn btn-outline-secondary border-secondary border-opacity-25 d-none" onclick="clearConversationSearch()"><i class="bi bi-x"></i></button>
+            </div>
+
+            <!-- Filtres par dossiers / tags -->
+            <div id="folderFilterBar" class="d-flex flex-wrap gap-1 mb-2">
+                <button type="button" class="btn btn-sm btn-primary folder-pill" data-folder-filter="" onclick="filterByFolder('')">Tous</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary folder-pill" data-folder-filter="Code" onclick="filterByFolder('Code')">Code</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary folder-pill" data-folder-filter="Images" onclick="filterByFolder('Images')">Images</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary folder-pill" data-folder-filter="Perso" onclick="filterByFolder('Perso')">Perso</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary folder-pill" data-folder-filter="Boulot" onclick="filterByFolder('Boulot')">Boulot</button>
+            </div>
+
+            <div id="convSearchResults" class="list-group list-group-flush overflow-y-auto gap-1 d-none mb-2"></div>
+
             <div id="conversationList" class="list-group list-group-flush flex-grow-1 overflow-y-auto gap-1">
                 <?php foreach ($conversations as $conv):
                     $isPinned = (int)($conv['is_pinned'] ?? 0) === 1;
+                    $folderName = trim((string)($conv['folder'] ?? ''));
                 ?>
                     <div class="list-group-item list-group-item-action bg-transparent border-0 rounded d-flex justify-content-between align-items-center py-2 px-2 conv-item"
                          data-id="<?= htmlspecialchars($conv['id']) ?>"
                          data-pinned="<?= $isPinned ? '1' : '0' ?>"
+                         data-folder="<?= htmlspecialchars($folderName) ?>"
                          data-updated="<?= htmlspecialchars($conv['updated_at'] ?? '') ?>">
                         <div class="d-flex align-items-center text-truncate flex-grow-1 min-w-0 me-1 conv-main-area"
                              role="button"
                              onclick="loadConversation('<?= htmlspecialchars($conv['id']) ?>')"
                              ondblclick="startRenameConversation('<?= htmlspecialchars($conv['id']) ?>', event)">
                             <i class="bi <?= $isPinned ? 'bi-pin-angle-fill text-warning' : 'bi-chat-left-text text-body-secondary' ?> me-2 flex-shrink-0 conv-icon"></i>
-                            <span class="text-truncate small conv-title-text" title="<?= htmlspecialchars($conv['title']) ?>"><?= htmlspecialchars($conv['title']) ?></span>
+                            <div class="text-truncate min-w-0">
+                                <div class="text-truncate small conv-title-text" title="<?= htmlspecialchars($conv['title']) ?>"><?= htmlspecialchars($conv['title']) ?></div>
+                                <?php if ($folderName !== ''): ?>
+                                    <span class="badge bg-primary bg-opacity-25 text-primary conv-folder-badge" style="font-size:0.65rem;"><?= htmlspecialchars($folderName) ?></span>
+                                <?php endif; ?>
+                            </div>
                         </div>
                         <div class="d-flex align-items-center gap-1 flex-shrink-0 conv-actions">
+                            <button class="btn btn-sm btn-link p-0 px-1 <?= $folderName !== '' ? 'text-primary' : 'text-body-secondary' ?>"
+                                    onclick="assignConversationFolder('<?= htmlspecialchars($conv['id']) ?>', event)"
+                                    title="Classer dans un dossier">
+                                <i class="bi bi-folder2 small"></i>
+                            </button>
                             <button class="btn btn-sm btn-link p-0 px-1 <?= $isPinned ? 'text-warning' : 'text-body-secondary' ?> conv-pin-btn"
                                     onclick="togglePinConversation('<?= htmlspecialchars($conv['id']) ?>', event)"
                                     title="<?= htmlspecialchars($isPinned ? I18n::t('chat_unpin') : I18n::t('chat_pin')) ?>">
@@ -536,6 +613,42 @@ $hljsHref = $theme === 'light'
     <footer class="p-2 p-sm-3 chat-container">
         <div id="attachmentPreview" class="d-flex flex-wrap gap-2 mb-2 d-none"></div>
 
+        <!-- Panneau Studio Médias (auto-affiché pour les modèles Image / Vidéo) -->
+        <div id="mediaStudioBar" class="studio-bar d-none mb-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-info bg-opacity-25 text-info"><i class="bi bi-sliders me-1"></i>Studio</span>
+                <div class="d-flex align-items-center gap-1">
+                    <label for="studioSizeSel" class="text-body-secondary mb-0">Format</label>
+                    <select id="studioSizeSel" class="form-select form-select-sm py-0 bg-body-tertiary border-secondary border-opacity-25" style="width:auto;"></select>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                    <label for="studioStepsSel" class="text-body-secondary mb-0">Steps</label>
+                    <select id="studioStepsSel" class="form-select form-select-sm py-0 bg-body-tertiary border-secondary border-opacity-25" style="width:auto;">
+                        <option value="">Auto</option>
+                        <option value="4">4 (Rapide)</option>
+                        <option value="8">8</option>
+                        <option value="15">15</option>
+                        <option value="28">28 (Chroma)</option>
+                        <option value="40">40 (HD)</option>
+                    </select>
+                </div>
+                <div id="studioFramesWrap" class="d-none align-items-center gap-1">
+                    <label for="studioFramesSel" class="text-body-secondary mb-0">Durée</label>
+                    <select id="studioFramesSel" class="form-select form-select-sm py-0 bg-body-tertiary border-secondary border-opacity-25" style="width:auto;">
+                        <option value="33">~2s (33f)</option>
+                        <option value="49">~3s (49f)</option>
+                        <option value="65" selected>~4s (65f)</option>
+                        <option value="81">~5s (81f)</option>
+                    </select>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                    <label for="studioSeedInput" class="text-body-secondary mb-0">Seed</label>
+                    <input type="number" id="studioSeedInput" class="form-control form-control-sm py-0 bg-body-tertiary border-secondary border-opacity-25" style="width: 105px;" placeholder="Aléatoire" min="0">
+                    <button type="button" class="btn btn-sm btn-link text-body-secondary p-0" onclick="document.getElementById('studioSeedInput').value=''" title="Seed aléatoire"><i class="bi bi-dice-5"></i></button>
+                </div>
+            </div>
+        </div>
+
         <div class="command-pills d-flex gap-2 mb-2 pb-1">
             <button class="btn btn-sm btn-outline-secondary rounded-pill py-1 px-3 border-opacity-25 text-nowrap small" onclick="injectPrompt(I18N.chat_pill_summarize_prompt)">
                 <i class="bi bi-text-paragraph text-warning me-1"></i> <?= htmlspecialchars(I18n::t('chat_pill_summarize')) ?>
@@ -556,6 +669,9 @@ $hljsHref = $theme === 'light'
             <input type="file" id="fileInput" class="d-none" multiple onchange="handleFileSelect(this.files)">
             <button class="btn btn-sm btn-link text-body-secondary p-1 border-0" onclick="document.getElementById('fileInput').click()" title="<?= htmlspecialchars(I18n::t('chat_attach_title')) ?>">
                 <i class="bi bi-paperclip fs-5"></i>
+            </button>
+            <button id="webSearchBtn" type="button" class="btn btn-sm btn-link text-body-secondary p-1 border-0" onclick="toggleWebSearch()" title="Activer la recherche Web en direct">
+                <i class="bi bi-globe2 fs-5"></i>
             </button>
             <textarea id="promptInput" class="form-control form-control-sm" rows="1" placeholder="<?= htmlspecialchars(I18n::t('chat_input_placeholder')) ?>"></textarea>
             <button id="voiceMicBtn" type="button" class="btn btn-sm btn-link text-body-secondary p-1 border-0" onclick="toggleVoiceDictation()" title="Dictée vocale">
@@ -696,11 +812,106 @@ $hljsHref = $theme === 'light'
                         <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowVoice" onchange="setUiPref('showVoice', this.checked)"><label class="form-check-label" for="uiShowVoice">Mode vocal (🎤 / 🔊)</label></div></div>
                         <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowActions" onchange="setUiPref('showActions', this.checked)"><label class="form-check-label" for="uiShowActions">Régénérer 🔄 / Réutiliser ✏️</label></div></div>
                         <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiFocusMode" onchange="setUiPref('focusMode', this.checked)"><label class="form-check-label" for="uiFocusMode">Mode Focus / Zen</label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiNotifyDone" onchange="setUiPref('notifyDone', this.checked); if(this.checked) requestBrowserNotifPermission();"><label class="form-check-label" for="uiNotifyDone">Alerte fin génération 🔔</label></div></div>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary border-opacity-25 justify-content-between">
                     <button type="button" class="btn btn-sm btn-outline-danger" onclick="resetUiPrefs()"><i class="bi bi-arrow-counterclockwise me-1"></i>Réinitialiser</button>
                     <button type="button" class="btn btn-sm btn-primary" data-bs-dismiss="modal">Fermer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE GALERIE MÉDIAS -->
+    <div class="modal fade" id="mediaGalleryModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-secondary border-opacity-25">
+                <div class="modal-header border-secondary border-opacity-25 flex-wrap gap-2">
+                    <h6 class="modal-title fw-bold mb-0"><i class="bi bi-images text-info me-2"></i>Galerie Médias <span id="galleryCountBadge" class="badge bg-secondary bg-opacity-25 text-body ms-1">0</span></h6>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" class="btn btn-primary gallery-filter-btn" data-gfilter="all" onclick="setGalleryFilter('all')">Tout</button>
+                            <button type="button" class="btn btn-outline-secondary gallery-filter-btn" data-gfilter="image" onclick="setGalleryFilter('image')">Images</button>
+                            <button type="button" class="btn btn-outline-secondary gallery-filter-btn" data-gfilter="video" onclick="setGalleryFilter('video')">Vidéos</button>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <div id="mediaGalleryGrid" class="row g-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE APERÇU ARTEFACT LIVE (SPLIT-SCREEN HTML / SVG) -->
+    <div class="modal fade" id="artifactPreviewModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-centered">
+            <div class="modal-content border-secondary border-opacity-25" style="height: 86vh;">
+                <div class="modal-header border-secondary border-opacity-25 py-2 flex-wrap gap-2">
+                    <h6 class="modal-title fw-bold mb-0"><i class="bi bi-window-sidebar text-primary me-2"></i>Aperçu Artefact Live</h6>
+                    <div class="d-flex align-items-center gap-1 ms-auto flex-wrap">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setArtifactViewport('desktop')" title="Vue Bureau"><i class="bi bi-laptop"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setArtifactViewport('mobile')" title="Vue Mobile"><i class="bi bi-phone"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleArtifactSplit()" title="Afficher/Masquer le code"><i class="bi bi-layout-split"></i> Code</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="downloadCurrentArtifact()" title="Télécharger en .html"><i class="bi bi-download"></i> .html</button>
+                        <button type="button" class="btn-close ms-1" data-bs-dismiss="modal"></button>
+                    </div>
+                </div>
+                <div class="modal-body p-2 d-flex gap-2 overflow-hidden" style="min-height: 0;">
+                    <div id="artifactCodePane" class="d-none flex-column border border-secondary border-opacity-25 rounded overflow-hidden" style="width: 44%; min-width: 260px;">
+                        <textarea id="artifactCodeEditor" class="form-control border-0 bg-body-tertiary font-monospace small flex-grow-1" style="resize:none;" oninput="renderArtifactFromEditor()"></textarea>
+                    </div>
+                    <div id="artifactFrameWrap" class="flex-grow-1 h-100 bg-white rounded overflow-hidden">
+                        <iframe id="artifactFrame" sandbox="allow-scripts" class="w-100 h-100 border-0"></iframe>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE PILOTAGE GPU / VRAM -->
+    <div class="modal fade" id="gpuControlModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-secondary border-opacity-25">
+                <div class="modal-header border-secondary border-opacity-25">
+                    <h6 class="modal-title fw-bold"><i class="bi bi-gpu-card text-success me-2"></i>Pilotage GPU Local</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body small d-flex flex-column gap-3">
+                    <div class="p-3 rounded bg-body-tertiary border border-secondary border-opacity-25">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span id="gpuModalName" class="fw-bold">RTX GPU</span>
+                            <span id="gpuModalStateBadge" class="badge bg-secondary">...</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-body-secondary mb-1">
+                            <span>Mémoire VRAM</span>
+                            <span id="gpuModalVramText" class="font-monospace fw-semibold">-</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 8px; background-color: var(--progress-bg);">
+                            <div id="gpuModalVramBar" class="progress-bar bg-success" style="width: 0%"></div>
+                        </div>
+                        <div class="d-flex justify-content-between text-body-secondary">
+                            <span>Modèle actif : <strong id="gpuModalActiveModel" class="text-body">-</strong></span>
+                            <span><i class="bi bi-thermometer-half me-1"></i><span id="gpuModalTemp">-</span> · GPU <span id="gpuModalUtil">-</span></span>
+                        </div>
+                        <div id="gpuModalIdleInfo" class="text-body-secondary mt-1 d-none" style="font-size: 0.74rem;"></div>
+                    </div>
+
+                    <div id="gpuControlActions" class="d-flex flex-column gap-2 d-none">
+                        <button type="button" class="btn btn-primary btn-sm fw-semibold py-2" onclick="triggerVramAction('preload_qwen4')">
+                            <i class="bi bi-lightning-charge-fill me-1"></i>Décharger Médias &amp; Précharger Qwen4
+                        </button>
+                        <button type="button" class="btn btn-outline-warning btn-sm fw-semibold py-2" onclick="triggerVramAction('unload_all')">
+                            <i class="bi bi-trash3 me-1"></i>Tout décharger (libérer 100 % VRAM)
+                        </button>
+                        <div id="gpuActionFeedback" class="small text-center d-none"></div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary border-opacity-25 justify-content-between">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="refreshGpuStatus(true)"><i class="bi bi-arrow-clockwise me-1"></i>Actualiser</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fermer</button>
                 </div>
             </div>
         </div>
@@ -914,19 +1125,67 @@ $hljsHref = $theme === 'light'
                 });
             }
             container.querySelectorAll('pre').forEach(pre => {
-                if (pre.querySelector('.code-copy-btn')) return;
                 const codeEl = pre.querySelector('code');
                 if (!codeEl) return;
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'code-copy-btn';
-                btn.innerHTML = `<i class="bi bi-copy me-1"></i>${escapeHtml(I18N.card_copy)}`;
-                btn.onclick = async () => {
-                    await copyTextToClipboard(codeEl.innerText);
-                    btn.innerHTML = `<i class="bi bi-check2 text-success me-1"></i>${escapeHtml(I18N.card_copied)}`;
-                    setTimeout(() => { btn.innerHTML = `<i class="bi bi-copy me-1"></i>${escapeHtml(I18N.card_copy)}`; }, 1600);
-                };
-                pre.appendChild(btn);
+
+                if (!pre.querySelector('.code-copy-btn')) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'code-copy-btn';
+                    btn.innerHTML = `<i class="bi bi-copy me-1"></i>${escapeHtml(I18N.card_copy)}`;
+                    btn.onclick = async () => {
+                        await copyTextToClipboard(codeEl.innerText);
+                        btn.innerHTML = `<i class="bi bi-check2 text-success me-1"></i>${escapeHtml(I18N.card_copied)}`;
+                        setTimeout(() => { btn.innerHTML = `<i class="bi bi-copy me-1"></i>${escapeHtml(I18N.card_copy)}`; }, 1600);
+                    };
+                    pre.appendChild(btn);
+                }
+
+                // Bouton Aperçu Artefact Live pour HTML / SVG
+                if (!pre.querySelector('.code-preview-btn')) {
+                    const rawCode = (codeEl.innerText || '').trim();
+                    const cls = (codeEl.className || '').toLowerCase();
+                    const isSvg = cls.includes('language-svg') || /^<svg[\s>]/i.test(rawCode);
+                    const isHtml = cls.includes('language-html') || /^<!doctype\s+html/i.test(rawCode) || /^<html[\s>]/i.test(rawCode)
+                        || (/<(div|section|main|canvas|style|script|body|table|form)\b/i.test(rawCode) && /<\/[a-z]+>/i.test(rawCode));
+                    if (isSvg || isHtml) {
+                        const prevBtn = document.createElement('button');
+                        prevBtn.type = 'button';
+                        prevBtn.className = 'code-preview-btn';
+                        prevBtn.innerHTML = '<i class="bi bi-eye me-1"></i>Aperçu';
+                        prevBtn.onclick = () => openArtifactPreview(codeEl.innerText, isSvg);
+                        pre.appendChild(prevBtn);
+                    }
+                }
+            });
+
+            enhanceResponseMedia(container);
+        }
+
+        function enhanceResponseMedia(container = document) {
+            container.querySelectorAll('.ai-response-body img, img').forEach(img => {
+                if (!img.closest('.ai-response-body')) return;
+                if (img.dataset.chainEnhanced === '1') return;
+                const src = img.getAttribute('src') || '';
+                const m = src.match(/\/(?:api\/media|generated)\/((?:img|zimg)_[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp))/i);
+                if (!m) return;
+                img.dataset.chainEnhanced = '1';
+                const fname = m[1];
+
+                const bar = document.createElement('div');
+                bar.className = 'media-chain-bar';
+                bar.innerHTML = `
+                    <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size:0.75rem;" onclick="chainGeneratedImage('${escapeHtml(fname)}', 'edit')">
+                        <i class="bi bi-magic me-1"></i>Éditer (FLUX.2)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size:0.75rem;" onclick="chainGeneratedImage('${escapeHtml(fname)}', 'video')">
+                        <i class="bi bi-film me-1"></i>Animer (Wan 2.2)
+                    </button>
+                    <a href="${escapeHtml(src)}" download="${escapeHtml(fname)}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.75rem;">
+                        <i class="bi bi-download me-1"></i>Télécharger
+                    </a>
+                `;
+                img.insertAdjacentElement('afterend', bar);
             });
         }
 
@@ -1153,11 +1412,13 @@ $hljsHref = $theme === 'light'
             return card;
         }
 
-        function buildSidebarItemHtml(id, title, isPinned = false) {
+        function buildSidebarItemHtml(id, title, isPinned = false, folder = '') {
             const iconCls = isPinned ? 'bi-pin-angle-fill text-warning' : 'bi-chat-left-text text-body-secondary';
             const pinBtnCls = isPinned ? 'text-warning' : 'text-body-secondary';
             const pinIconCls = isPinned ? 'bi-pin-fill' : 'bi-pin-angle';
             const pinTitle = isPinned ? I18N.chat_unpin : I18N.chat_pin;
+            const folderBtnCls = folder ? 'text-primary' : 'text-body-secondary';
+            const folderBadge = folder ? `<span class="badge bg-primary bg-opacity-25 text-primary conv-folder-badge" style="font-size:0.65rem;">${escapeHtml(folder)}</span>` : '';
 
             return `
                 <div class="d-flex align-items-center text-truncate flex-grow-1 min-w-0 me-1 conv-main-area"
@@ -1165,9 +1426,17 @@ $hljsHref = $theme === 'light'
                      onclick="loadConversation('${escapeHtml(id)}')"
                      ondblclick="startRenameConversation('${escapeHtml(id)}', event)">
                     <i class="bi ${iconCls} me-2 flex-shrink-0 conv-icon"></i>
-                    <span class="text-truncate small conv-title-text" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
+                    <div class="text-truncate min-w-0">
+                        <div class="text-truncate small conv-title-text" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
+                        ${folderBadge}
+                    </div>
                 </div>
                 <div class="d-flex align-items-center gap-1 flex-shrink-0 conv-actions">
+                    <button class="btn btn-sm btn-link p-0 px-1 ${folderBtnCls}"
+                            onclick="assignConversationFolder('${escapeHtml(id)}', event)"
+                            title="Classer dans un dossier">
+                        <i class="bi bi-folder2 small"></i>
+                    </button>
                     <button class="btn btn-sm btn-link p-0 px-1 ${pinBtnCls} conv-pin-btn"
                             onclick="togglePinConversation('${escapeHtml(id)}', event)"
                             title="${escapeHtml(pinTitle)}">
@@ -1213,8 +1482,9 @@ $hljsHref = $theme === 'light'
                 item.className = 'list-group-item list-group-item-action bg-transparent border-0 rounded d-flex justify-content-between align-items-center py-2 px-2 conv-item active-conv';
                 item.dataset.id = convId;
                 item.dataset.pinned = '0';
+                item.dataset.folder = '';
                 item.dataset.updated = ts;
-                item.innerHTML = buildSidebarItemHtml(convId, title, false);
+                item.innerHTML = buildSidebarItemHtml(convId, title, false, '');
                 list.prepend(item);
             } else if (item) {
                 item.dataset.updated = ts;
@@ -1243,7 +1513,7 @@ $hljsHref = $theme === 'light'
             item.dataset.pinned = isPinned ? '1' : '0';
 
             const currentTitle = item.querySelector('.conv-title-text')?.textContent || 'Conversation';
-            item.innerHTML = buildSidebarItemHtml(convId, currentTitle, isPinned);
+            item.innerHTML = buildSidebarItemHtml(convId, currentTitle, isPinned, item.dataset.folder || '');
             sortConversationList();
         }
 
@@ -1269,13 +1539,14 @@ $hljsHref = $theme === 'light'
                 finished = true;
                 const newTitle = input.value.trim();
                 const isPinned = item.dataset.pinned === '1';
+                const folder = item.dataset.folder || '';
 
                 if (!save || !newTitle || newTitle === oldTitle) {
-                    item.innerHTML = buildSidebarItemHtml(convId, oldTitle, isPinned);
+                    item.innerHTML = buildSidebarItemHtml(convId, oldTitle, isPinned, folder);
                     return;
                 }
 
-                item.innerHTML = buildSidebarItemHtml(convId, newTitle, isPinned);
+                item.innerHTML = buildSidebarItemHtml(convId, newTitle, isPinned, folder);
                 await fetch(`${BASE_URL}/api/conversations/${convId}/rename`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1422,7 +1693,9 @@ $hljsHref = $theme === 'light'
                         conversation_id: currentConversationId,
                         model_id: modelId,
                         system_prompt: currentConversationSystemPrompt,
-                        attachments: attachmentIds
+                        attachments: attachmentIds,
+                        web_search: webSearchEnabled,
+                        media_options: collectMediaOptions()
                     })
                 });
 
@@ -1486,6 +1759,11 @@ $hljsHref = $theme === 'light'
                             }
                             updateQuotaDisplay(payload.credits_balance, payload.credits_limit);
                             highlightCodeBlocks(responseBody);
+                            const totalSec = Math.round((Date.now() - startedAt) / 1000);
+                            if (totalSec >= 8) {
+                                notifyGenerationComplete(modelLabel.textContent || 'IA', totalSec);
+                            }
+                            refreshGpuStatus(false);
                         } else if (eventType === 'error') {
                             clearInterval(statusTimer);
                             responseBody.innerHTML = `<div class="alert alert-danger py-2 small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>${escapeHtml(payload.message)}</div>`;
@@ -1644,7 +1922,7 @@ $hljsHref = $theme === 'light'
 
         async function copyCardResponse(btn) {
             const body = btn.closest('.flex-grow-1').querySelector('.ai-response-body').cloneNode(true);
-            body.querySelectorAll('.code-copy-btn').forEach(el => el.remove());
+            body.querySelectorAll('.code-copy-btn, .code-preview-btn, .media-chain-bar').forEach(el => el.remove());
             const text = body.innerText.trim();
             await copyTextToClipboard(text);
             btn.innerHTML = `<i class="bi bi-check2 text-success me-1"></i> ${escapeHtml(I18N.card_copied)}`;
@@ -1692,7 +1970,8 @@ $hljsHref = $theme === 'light'
             showPills: true,
             showVoice: true,
             showActions: true,
-            focusMode: false
+            focusMode: false,
+            notifyDone: true
         };
 
         const SERVER_UI_PREFS = <?= json_encode(!empty($user['preferred_ui_json']) ? json_decode($user['preferred_ui_json'], true) : null) ?>;
@@ -1790,6 +2069,7 @@ $hljsHref = $theme === 'light'
             setChk('uiShowVoice', uiPrefs.showVoice);
             setChk('uiShowActions', uiPrefs.showActions);
             setChk('uiFocusMode', uiPrefs.focusMode);
+            setChk('uiNotifyDone', uiPrefs.notifyDone !== false);
         }
 
         function saveUiPrefsToServer() {
@@ -1935,7 +2215,567 @@ $hljsHref = $theme === 'light'
             window.speechSynthesis.speak(utter);
         }
 
+        // === STUDIO MÉDIAS (PARAMÈTRES RAPIDES IMAGE & VIDÉO) ===
+        let webSearchEnabled = false;
+
+        function getSelectedModelProvider() {
+            const sel = document.getElementById('modelSelector');
+            const opt = sel?.options[sel.selectedIndex];
+            return opt ? (opt.dataset.provider || '') : '';
+        }
+
+        function onModelSelectionChanged() {
+            const provider = getSelectedModelProvider();
+            const studioBar = document.getElementById('mediaStudioBar');
+            const sizeSel = document.getElementById('studioSizeSel');
+            const framesWrap = document.getElementById('studioFramesWrap');
+            const webBtn = document.getElementById('webSearchBtn');
+
+            if (provider === 'local_image' || provider === 'local_video') {
+                studioBar?.classList.remove('d-none');
+                webBtn?.classList.add('d-none');
+                if (provider === 'local_video') {
+                    framesWrap?.classList.remove('d-none');
+                    framesWrap?.classList.add('d-flex');
+                    if (sizeSel) {
+                        sizeSel.innerHTML = `
+                            <option value="1280x704">16:9 (1280×704)</option>
+                            <option value="704x1280">9:16 (704×1280)</option>
+                            <option value="960x960">1:1 (960×960)</option>
+                        `;
+                    }
+                } else {
+                    framesWrap?.classList.add('d-none');
+                    framesWrap?.classList.remove('d-flex');
+                    if (sizeSel) {
+                        sizeSel.innerHTML = `
+                            <option value="1024x1024">1:1 (1024×1024)</option>
+                            <option value="1280x720">16:9 (1280×720)</option>
+                            <option value="720x1280">9:16 (720×1280)</option>
+                            <option value="1152x896">4:3 (1152×896)</option>
+                            <option value="896x1152">3:4 (896×1152)</option>
+                        `;
+                    }
+                }
+            } else {
+                studioBar?.classList.add('d-none');
+                webBtn?.classList.remove('d-none');
+            }
+        }
+
+        function collectMediaOptions() {
+            const provider = getSelectedModelProvider();
+            if (provider !== 'local_image' && provider !== 'local_video') return {};
+            const opts = {};
+            const sizeVal = document.getElementById('studioSizeSel')?.value || '';
+            const stepsVal = document.getElementById('studioStepsSel')?.value || '';
+            const seedVal = document.getElementById('studioSeedInput')?.value?.trim() || '';
+            if (sizeVal) opts.size = sizeVal;
+            if (stepsVal) opts.steps = parseInt(stepsVal, 10);
+            if (seedVal !== '') opts.seed = parseInt(seedVal, 10);
+            if (provider === 'local_video') {
+                const framesVal = document.getElementById('studioFramesSel')?.value || '65';
+                opts.num_frames = parseInt(framesVal, 10);
+            }
+            return opts;
+        }
+
+        function toggleWebSearch() {
+            webSearchEnabled = !webSearchEnabled;
+            const btn = document.getElementById('webSearchBtn');
+            if (btn) {
+                btn.classList.toggle('is-active', webSearchEnabled);
+                btn.title = webSearchEnabled ? 'Recherche Web en direct ACTIVÉE (cliquer pour couper)' : 'Activer la recherche Web en direct';
+            }
+        }
+
+        // === GALERIE MÉDIAS & ENCHAÎNEMENT 1-CLIC ===
+        let galleryItems = [];
+        let galleryFilter = 'all';
+
+        async function openMediaGalleryModal() {
+            const modalEl = document.getElementById('mediaGalleryModal');
+            new bootstrap.Modal(modalEl).show();
+            const grid = document.getElementById('mediaGalleryGrid');
+            grid.innerHTML = '<div class="col-12 text-center text-body-secondary py-5"><span class="spinner-border spinner-border-sm me-2"></span>Chargement de la galerie…</div>';
+            try {
+                const res = await fetch(`${BASE_URL}/api/media/list`);
+                const data = await res.json();
+                galleryItems = Array.isArray(data.items) ? data.items : [];
+                renderMediaGallery();
+            } catch (e) {
+                grid.innerHTML = '<div class="col-12 text-center text-danger py-4">Impossible de charger la galerie.</div>';
+            }
+        }
+
+        function setGalleryFilter(filter) {
+            galleryFilter = filter;
+            document.querySelectorAll('.gallery-filter-btn').forEach(btn => {
+                const active = btn.dataset.gfilter === filter;
+                btn.classList.toggle('btn-primary', active);
+                btn.classList.toggle('btn-outline-secondary', !active);
+            });
+            renderMediaGallery();
+        }
+
+        function renderMediaGallery() {
+            const grid = document.getElementById('mediaGalleryGrid');
+            const badge = document.getElementById('galleryCountBadge');
+            const filtered = galleryItems.filter(it => galleryFilter === 'all' || it.type === galleryFilter);
+            if (badge) badge.textContent = String(filtered.length);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div class="col-12 text-center text-body-secondary py-5">Aucun média généré pour le moment.</div>';
+                return;
+            }
+
+            grid.innerHTML = filtered.map(it => {
+                const sizeKb = Math.round((it.size || 0) / 1024);
+                const sizeLabel = sizeKb > 1024 ? `${(sizeKb / 1024).toFixed(1)} Mo` : `${sizeKb} Ko`;
+                const mediaHtml = it.type === 'video'
+                    ? `<video class="gallery-thumb" controls muted playsinline preload="metadata" src="${escapeHtml(it.url)}"></video>`
+                    : `<img class="gallery-thumb" src="${escapeHtml(it.url)}" alt="${escapeHtml(it.filename)}" loading="lazy" onclick="window.open('${escapeHtml(it.url)}','_blank')">`;
+                const chainBtns = it.type === 'image'
+                    ? `
+                        <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size:0.72rem;" onclick="chainGeneratedImage('${escapeHtml(it.filename)}','edit', true)" title="Éditer avec FLUX.2"><i class="bi bi-magic"></i> Éditer</button>
+                        <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size:0.72rem;" onclick="chainGeneratedImage('${escapeHtml(it.filename)}','video', true)" title="Animer avec Wan 2.2"><i class="bi bi-film"></i> Animer</button>
+                      `
+                    : '';
+
+                return `
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <div class="gallery-card h-100">
+                            ${mediaHtml}
+                            <div class="p-2 d-flex flex-column gap-1 flex-grow-1 justify-content-between">
+                                <div>
+                                    <div class="text-truncate fw-semibold" style="font-size:0.76rem;" title="${escapeHtml(it.conversation_title)}">
+                                        <a href="javascript:void(0)" class="text-decoration-none text-body" onclick="jumpFromGalleryToConv('${escapeHtml(it.conversation_id)}')">${escapeHtml(it.conversation_title)}</a>
+                                    </div>
+                                    <div class="text-body-secondary d-flex justify-content-between" style="font-size:0.68rem;">
+                                        <span>${escapeHtml(formatMessageDateTime(it.created_at))}</span>
+                                        <span>${sizeLabel}</span>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-1 pt-1">
+                                    ${chainBtns}
+                                    <a href="${escapeHtml(it.url)}" download="${escapeHtml(it.filename)}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.72rem;" title="Télécharger"><i class="bi bi-download"></i></a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 ms-auto" style="font-size:0.72rem;" onclick="deleteGalleryMedia('${escapeHtml(it.filename)}')" title="Supprimer"><i class="bi bi-trash3"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function jumpFromGalleryToConv(convId) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('mediaGalleryModal'));
+            if (modal) modal.hide();
+            if (convId) loadConversation(convId);
+        }
+
+        async function deleteGalleryMedia(filename) {
+            if (!confirm('Supprimer définitivement ce média du NAS ?')) return;
+            const res = await fetch(`${BASE_URL}/api/media/delete`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ filename })
+            });
+            if (res.ok) {
+                galleryItems = galleryItems.filter(it => it.filename !== filename);
+                renderMediaGallery();
+            }
+        }
+
+        async function chainGeneratedImage(filename, targetMode, closeGallery = false) {
+            try {
+                const res = await fetch(`${BASE_URL}/api/media/reattach`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.file) throw new Error(data.error || 'Erreur enchaînement média');
+
+                pendingAttachments.push(data.file);
+                renderPendingAttachments();
+                document.getElementById('attachmentPreview')?.classList.remove('d-none');
+
+                // Sélectionne automatiquement le meilleur modèle cible (FLUX.2 pour edit, Wan 2.2 pour video)
+                const sel = document.getElementById('modelSelector');
+                if (sel) {
+                    const opts = Array.from(sel.options);
+                    let targetOpt = null;
+                    if (targetMode === 'video') {
+                        targetOpt = opts.find(o => o.dataset.provider === 'local_video');
+                    } else {
+                        targetOpt = opts.find(o => o.dataset.provider === 'local_image' && (o.dataset.identifier || '').toLowerCase().includes('flux'))
+                            || opts.find(o => o.dataset.provider === 'local_image');
+                    }
+                    if (targetOpt) {
+                        sel.value = targetOpt.value;
+                        onModelSelectionChanged();
+                    }
+                }
+
+                if (closeGallery) {
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('mediaGalleryModal'));
+                    if (modal) modal.hide();
+                }
+
+                tx.focus();
+                tx.placeholder = targetMode === 'video'
+                    ? 'Décris le mouvement souhaité pour animer cette image…'
+                    : 'Décris la retouche souhaitée sur cette image…';
+            } catch (e) {
+                alert(e.message);
+            }
+        }
+
+        // === APERÇU ARTEFACTS LIVE (HTML / SVG SPLIT-SCREEN) ===
+        let currentArtifactHtml = '';
+
+        function buildArtifactDoc(rawCode, isSvg = false) {
+            if (isSvg) {
+                return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#111318;padding:16px;box-sizing:border-box;}svg{max-width:100%;max-height:90vh;height:auto;}</style></head><body>${rawCode}</body></html>`;
+            }
+            if (/^<!doctype\s+html/i.test(rawCode.trim()) || /^<html[\s>]/i.test(rawCode.trim())) {
+                return rawCode;
+            }
+            return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui,-apple-system,sans-serif;padding:16px;margin:0;}</style></head><body>${rawCode}</body></html>`;
+        }
+
+        function openArtifactPreview(code, isSvg = false) {
+            currentArtifactHtml = buildArtifactDoc(code, isSvg);
+            const editor = document.getElementById('artifactCodeEditor');
+            const frame = document.getElementById('artifactFrame');
+            if (editor) editor.value = currentArtifactHtml;
+            if (frame) frame.srcdoc = currentArtifactHtml;
+            setArtifactViewport('desktop');
+            new bootstrap.Modal(document.getElementById('artifactPreviewModal')).show();
+        }
+
+        function renderArtifactFromEditor() {
+            const editor = document.getElementById('artifactCodeEditor');
+            const frame = document.getElementById('artifactFrame');
+            if (!editor || !frame) return;
+            currentArtifactHtml = editor.value;
+            frame.srcdoc = currentArtifactHtml;
+        }
+
+        function toggleArtifactSplit() {
+            const pane = document.getElementById('artifactCodePane');
+            if (!pane) return;
+            const hidden = pane.classList.contains('d-none');
+            pane.classList.toggle('d-none', !hidden);
+            pane.classList.toggle('d-flex', hidden);
+        }
+
+        function setArtifactViewport(mode) {
+            const wrap = document.getElementById('artifactFrameWrap');
+            if (!wrap) return;
+            wrap.classList.toggle('mobile-view', mode === 'mobile');
+        }
+
+        function downloadCurrentArtifact() {
+            const blob = new Blob([currentArtifactHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `vanillia-artifact-${Date.now()}.html`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }
+
+        // === RECHERCHE GLOBALE & DOSSIERS SIDEBAR ===
+        let activeFolderFilter = '';
+        let convSearchTimer = null;
+
+        function filterByFolder(folder) {
+            activeFolderFilter = folder || '';
+            document.querySelectorAll('#folderFilterBar .folder-pill').forEach(btn => {
+                const active = (btn.dataset.folderFilter || '') === activeFolderFilter;
+                btn.classList.toggle('btn-primary', active);
+                btn.classList.toggle('btn-outline-secondary', !active);
+            });
+            document.querySelectorAll('#conversationList .conv-item').forEach(item => {
+                const f = item.dataset.folder || '';
+                const show = !activeFolderFilter || f.toLowerCase() === activeFolderFilter.toLowerCase();
+                item.classList.toggle('d-none', !show);
+                item.classList.toggle('d-flex', show);
+            });
+        }
+
+        async function assignConversationFolder(convId, event) {
+            if (event) event.stopPropagation();
+            const item = document.querySelector(`.conv-item[data-id="${convId}"]`);
+            if (!item) return;
+            const current = item.dataset.folder || '';
+            const chosen = prompt('Dossier / Tag (ex: Code, Images, Perso, Boulot — laisse vide pour retirer) :', current);
+            if (chosen === null) return;
+            const clean = chosen.trim().substring(0, 40);
+
+            const res = await fetch(`${BASE_URL}/api/conversations/${convId}/folder`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ folder: clean })
+            });
+            if (!res.ok) return;
+            item.dataset.folder = clean;
+            const title = item.querySelector('.conv-title-text')?.textContent || 'Conversation';
+            item.innerHTML = buildSidebarItemHtml(convId, title, item.dataset.pinned === '1', clean);
+            ensureCustomFolderPill(clean);
+            filterByFolder(activeFolderFilter);
+        }
+
+        function ensureCustomFolderPill(folder) {
+            if (!folder) return;
+            const bar = document.getElementById('folderFilterBar');
+            if (!bar) return;
+            const exists = Array.from(bar.querySelectorAll('.folder-pill')).some(b => (b.dataset.folderFilter || '').toLowerCase() === folder.toLowerCase());
+            if (!exists) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-sm btn-outline-secondary folder-pill';
+                btn.dataset.folderFilter = folder;
+                btn.textContent = folder;
+                btn.onclick = () => filterByFolder(folder);
+                bar.appendChild(btn);
+            }
+        }
+
+        function clearConversationSearch() {
+            const inp = document.getElementById('convSearchInput');
+            if (inp) inp.value = '';
+            onConversationSearch('');
+        }
+
+        function onConversationSearch(rawQuery) {
+            const q = (rawQuery || '').trim();
+            const clearBtn = document.getElementById('convSearchClearBtn');
+            const resBox = document.getElementById('convSearchResults');
+            const list = document.getElementById('conversationList');
+
+            clearBtn?.classList.toggle('d-none', q === '');
+            clearTimeout(convSearchTimer);
+
+            if (!q) {
+                resBox?.classList.add('d-none');
+                list?.classList.remove('d-none');
+                filterByFolder(activeFolderFilter);
+                return;
+            }
+
+            convSearchTimer = setTimeout(async () => {
+                try {
+                    const res = await fetch(`${BASE_URL}/api/conversations/search?q=${encodeURIComponent(q)}`);
+                    const data = await res.json();
+                    const hits = Array.isArray(data.results) ? data.results : [];
+                    list?.classList.add('d-none');
+                    resBox?.classList.remove('d-none');
+                    if (hits.length === 0) {
+                        resBox.innerHTML = '<div class="text-body-secondary small text-center py-3">Aucun résultat trouvé.</div>';
+                        return;
+                    }
+                    resBox.innerHTML = hits.map(h => `
+                        <button type="button" class="list-group-item list-group-item-action bg-transparent border-0 rounded py-2 px-2 text-start" onclick="loadConversation('${escapeHtml(h.id)}')">
+                            <div class="d-flex align-items-center justify-content-between gap-1">
+                                <span class="small fw-semibold text-truncate">${escapeHtml(h.title)}</span>
+                                ${h.folder ? `<span class="badge bg-primary bg-opacity-25 text-primary" style="font-size:0.62rem;">${escapeHtml(h.folder)}</span>` : ''}
+                            </div>
+                            ${h.match_snippet ? `<div class="text-body-secondary text-truncate" style="font-size:0.72rem;">${escapeHtml(h.match_snippet)}</div>` : ''}
+                        </button>
+                    `).join('');
+                } catch (e) {}
+            }, 260);
+        }
+
+        // === PILOTAGE MATÉRIEL GPU RTX 3090 EN DIRECT ===
+        let lastGpuData = null;
+
+        async function refreshGpuStatus(showSpinner = false) {
+            try {
+                const res = await fetch(`${BASE_URL}/api/system/gpu`);
+                if (!res.ok) return;
+                const data = await res.json();
+                lastGpuData = data;
+
+                const pill = document.getElementById('gpuStatusPill');
+                const mobBtn = document.getElementById('gpuMenuBtnMobile');
+                if (!data.configured) {
+                    pill?.classList.add('d-none');
+                    mobBtn?.classList.add('d-none');
+                    return;
+                }
+                pill?.classList.remove('d-none');
+                mobBtn?.classList.remove('d-none');
+
+                const dot = document.getElementById('gpuDot');
+                const pillText = document.getElementById('gpuPillText');
+
+                if (!data.online) {
+                    if (dot) dot.className = 'gpu-dot offline';
+                    if (pillText) pillText.textContent = 'GPU hors ligne';
+                } else {
+                    const usedGb = ((data.gpu?.vram_used_mb || 0) / 1024).toFixed(1);
+                    const totalGb = ((data.gpu?.vram_total_mb || 0) / 1024).toFixed(0);
+                    const temp = data.gpu?.temp_c ?? 0;
+                    if (dot) dot.className = data.busy ? 'gpu-dot busy' : 'gpu-dot online';
+                    if (pillText) pillText.textContent = `${data.active_label || 'GPU'} · ${usedGb}/${totalGb}G · ${temp}°C`;
+                }
+
+                renderGpuModal(data);
+            } catch (e) {}
+        }
+
+        function renderGpuModal(data) {
+            if (!data) return;
+            const nameEl = document.getElementById('gpuModalName');
+            const badgeEl = document.getElementById('gpuModalStateBadge');
+            const vramTxt = document.getElementById('gpuModalVramText');
+            const vramBar = document.getElementById('gpuModalVramBar');
+            const activeEl = document.getElementById('gpuModalActiveModel');
+            const tempEl = document.getElementById('gpuModalTemp');
+            const utilEl = document.getElementById('gpuModalUtil');
+            const idleEl = document.getElementById('gpuModalIdleInfo');
+            const actBox = document.getElementById('gpuControlActions');
+
+            if (actBox) actBox.classList.toggle('d-none', !data.can_control);
+
+            if (!data.online) {
+                if (nameEl) nameEl.textContent = 'Serveur GPU local';
+                if (badgeEl) { badgeEl.className = 'badge bg-danger'; badgeEl.textContent = 'Hors ligne'; }
+                if (vramTxt) vramTxt.textContent = '-';
+                if (vramBar) vramBar.style.width = '0%';
+                if (activeEl) activeEl.textContent = '-';
+                if (tempEl) tempEl.textContent = '-';
+                if (utilEl) utilEl.textContent = '-';
+                idleEl?.classList.add('d-none');
+                return;
+            }
+
+            const usedMb = data.gpu?.vram_used_mb || 0;
+            const totalMb = data.gpu?.vram_total_mb || 24576;
+            const pct = Math.min(100, Math.round((usedMb / Math.max(1, totalMb)) * 100));
+
+            if (nameEl) nameEl.textContent = data.gpu?.name || 'NVIDIA GPU';
+            if (badgeEl) {
+                badgeEl.className = data.busy ? 'badge bg-warning text-dark' : 'badge bg-success';
+                badgeEl.textContent = data.busy ? 'Génération en cours' : 'En ligne';
+            }
+            if (vramTxt) vramTxt.textContent = `${(usedMb / 1024).toFixed(1)} Go / ${(totalMb / 1024).toFixed(0)} Go (${pct}%)`;
+            if (vramBar) {
+                vramBar.style.width = pct + '%';
+                vramBar.className = 'progress-bar ' + (pct > 85 ? 'bg-danger' : (pct > 55 ? 'bg-warning' : 'bg-success'));
+            }
+            if (activeEl) activeEl.textContent = data.active_label || 'Libre';
+            if (tempEl) tempEl.textContent = `${data.gpu?.temp_c ?? 0}°C`;
+            if (utilEl) utilEl.textContent = `${data.gpu?.util_pct ?? 0}%`;
+
+            if (idleEl) {
+                if (data.idle_remaining_seconds != null) {
+                    const mins = Math.floor(data.idle_remaining_seconds / 60);
+                    const secs = data.idle_remaining_seconds % 60;
+                    idleEl.textContent = `Retour auto sur Qwen4 dans ${mins}m ${secs}s d'inactivité`;
+                    idleEl.classList.remove('d-none');
+                } else {
+                    idleEl.classList.add('d-none');
+                }
+            }
+        }
+
+        function openGpuControlModal() {
+            const fb = document.getElementById('gpuActionFeedback');
+            fb?.classList.add('d-none');
+            refreshGpuStatus(true);
+            new bootstrap.Modal(document.getElementById('gpuControlModal')).show();
+        }
+
+        async function triggerVramAction(action) {
+            const fb = document.getElementById('gpuActionFeedback');
+            if (fb) {
+                fb.className = 'small text-center text-info';
+                fb.textContent = 'Commande envoyée au GPU…';
+            }
+            try {
+                const res = await fetch(`${BASE_URL}/api/system/vram`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || data.error || 'Erreur commande GPU');
+                if (fb) {
+                    fb.className = 'small text-center text-success';
+                    fb.textContent = data.message || 'Opération réussie.';
+                }
+                setTimeout(() => refreshGpuStatus(false), 1800);
+            } catch (e) {
+                if (fb) {
+                    fb.className = 'small text-center text-danger';
+                    fb.textContent = e.message;
+                }
+            }
+        }
+
+        // === NOTIFICATIONS & ALERTE FIN DE GÉNÉRATION ===
+        function requestBrowserNotifPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission().catch(() => {});
+            }
+        }
+
+        function playSoftChime() {
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                const ctx = new Ctx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+                gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.26);
+            } catch (e) {}
+        }
+
+        function notifyGenerationComplete(modelName, seconds) {
+            if (uiPrefs.notifyDone === false) return;
+            if (navigator.vibrate) {
+                try { navigator.vibrate([100, 50, 100]); } catch (e) {}
+            }
+            if (document.hidden) {
+                playSoftChime();
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    try {
+                        new Notification('Vanill-IA — Génération terminée', {
+                            body: `${modelName} a terminé en ${seconds}s.`,
+                            icon: `${BASE_URL}/assets/icon-192.png`
+                        });
+                    } catch (e) {}
+                }
+            }
+        }
+
+        // Initialisation complète + PWA Service Worker
+        document.querySelectorAll('#conversationList .conv-item').forEach(el => ensureCustomFolderPill(el.dataset.folder || ''));
         applyUiPrefs();
+        onModelSelectionChanged();
+        refreshGpuStatus(false);
+        setInterval(() => {
+            if (!document.hidden) refreshGpuStatus(false);
+        }, 20000);
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register(`${BASE_URL}/sw.js`).catch(() => {});
+            });
+        }
     </script>
 </body>
 </html>

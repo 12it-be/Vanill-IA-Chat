@@ -22,6 +22,11 @@ class Migrator
                 $db->exec("ALTER TABLE conversations ADD COLUMN is_pinned TINYINT(1) NOT NULL DEFAULT 0 AFTER system_prompt");
             }
 
+            $colFolder = $db->query("SHOW COLUMNS FROM conversations LIKE 'folder'")->fetch();
+            if (!$colFolder) {
+                $db->exec("ALTER TABLE conversations ADD COLUMN folder VARCHAR(64) NULL DEFAULT NULL AFTER is_pinned");
+            }
+
             $colLang = $db->query("SHOW COLUMNS FROM users LIKE 'preferred_lang'")->fetch();
             if (!$colLang) {
                 $db->exec("ALTER TABLE users ADD COLUMN preferred_lang VARCHAR(5) NOT NULL DEFAULT 'fr' AFTER default_model_id");
