@@ -82,6 +82,15 @@ class LocalImageProvider implements LLMProviderInterface
             'response_format' => 'b64_json',
         ];
 
+        // Si une photo est jointe dans Vanill-IA Chat, on passe en mode édition / img2img
+        foreach ($attachments as $att) {
+            if (!empty($att['base64_data']) && str_starts_with((string)($att['mime_type'] ?? ''), 'image/')) {
+                $payload['image_b64'] = $att['base64_data'];
+                $payload['strength']  = 0.70;
+                break;
+            }
+        }
+
         $headers = ['Content-Type: application/json'];
         if ($apiKey !== '') {
             $headers[] = "Authorization: Bearer {$apiKey}";
@@ -153,8 +162,12 @@ class LocalImageProvider implements LLMProviderInterface
         $imgUrl  = Router::url('/generated/' . $filename);
         $elapsed = $data['elapsed_seconds'] ?? null;
         $seed    = $data['seed'] ?? null;
+        $mode    = $data['mode'] ?? null;
 
         $meta = [];
+        if ($mode !== null) {
+            $meta[] = $mode;
+        }
         if ($elapsed !== null) {
             $meta[] = "{$elapsed}s";
         }
