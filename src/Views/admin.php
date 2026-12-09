@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 use VanillIA\Core\I18n;
 
 $lang = $lang ?? I18n::getLang();
@@ -51,8 +51,8 @@ $theme = $theme ?? I18n::getTheme();
             <button type="button" id="themeToggleBtn" class="btn btn-sm btn-outline-secondary" onclick="toggleTheme()" title="<?= htmlspecialchars(I18n::t('theme_toggle_title')) ?>">
                 <i class="bi <?= $theme === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars-fill' ?>"></i>
             </button>
-            <a href="/api/admin/logs/export" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-spreadsheet me-1"></i> <?= htmlspecialchars(I18n::t('admin_export_csv')) ?></a>
-            <a href="/" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> <?= htmlspecialchars(I18n::t('admin_back_chat')) ?></a>
+            <a href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/api/admin/logs/export')) ?>" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-spreadsheet me-1"></i> <?= htmlspecialchars(I18n::t('admin_export_csv')) ?></a>
+            <a href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/')) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> <?= htmlspecialchars(I18n::t('admin_back_chat')) ?></a>
         </div>
     </nav>
 
@@ -227,7 +227,7 @@ $theme = $theme ?? I18n::getTheme();
             </div>
         </div>
 
-        <!-- 3. Gestion des Modèles IA, RBAC & Clés API -->
+        <!-- 3. Gestion des ModÃ¨les IA, RBAC & ClÃ©s API -->
         <div class="admin-card p-4 mb-4 shadow-sm">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
@@ -330,7 +330,7 @@ $theme = $theme ?? I18n::getTheme();
         </div>
     </div>
 
-    <!-- Modale Détails Consommation Utilisateur -->
+    <!-- Modale DÃ©tails Consommation Utilisateur -->
     <div class="modal fade" id="userUsageModal" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content border-secondary border-opacity-25">
@@ -414,7 +414,7 @@ $theme = $theme ?? I18n::getTheme();
         </div>
     </div>
 
-    <!-- Modale Ajout Modèle IA -->
+    <!-- Modale Ajout ModÃ¨le IA -->
     <div class="modal fade" id="newModelModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-secondary border-opacity-25">
@@ -463,7 +463,7 @@ $theme = $theme ?? I18n::getTheme();
                     </div>
                     <div class="mb-2">
                         <label class="small text-body-secondary">URL Endpoint (Local / OpenAI-compatible)</label>
-                        <input type="text" id="nmUrl" class="form-control form-control-sm bg-body-tertiary font-monospace" placeholder="http://127.0.0.1:8080 (vide = défaut / .env)">
+                        <input type="text" id="nmUrl" class="form-control form-control-sm bg-body-tertiary font-monospace" placeholder="http://127.0.0.1:8080 (vide = dÃ©faut / .env)">
                     </div>
                     <div class="mb-3">
                         <label class="small text-body-secondary"><?= htmlspecialchars(I18n::t('admin_nm_key')) ?></label>
@@ -503,7 +503,7 @@ $theme = $theme ?? I18n::getTheme();
         </div>
     </div>
 
-    <!-- Modale Création Utilisateur -->
+    <!-- Modale CrÃ©ation Utilisateur -->
     <div class="modal fade" id="newUserModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-secondary border-opacity-25">
@@ -524,6 +524,7 @@ $theme = $theme ?? I18n::getTheme();
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        const BASE_URL = <?= json_encode(\VanillIA\Core\Router::basePath()) ?>;
         const csrfToken = "<?= htmlspecialchars($csrfToken) ?>";
         const I18N = <?= json_encode(I18n::all(), JSON_UNESCAPED_UNICODE) ?>;
         const CURRENT_LANG = <?= json_encode($lang) ?>;
@@ -543,7 +544,7 @@ $theme = $theme ?? I18n::getTheme();
             document.cookie = `vanillia_theme=${next}; path=/; max-age=31536000; SameSite=Lax`;
             syncThemeIcon(next);
             try {
-                await fetch('/api/preferences', {
+                await fetch(`${BASE_URL}/api/preferences`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ theme: next })
@@ -554,7 +555,7 @@ $theme = $theme ?? I18n::getTheme();
         async function switchLanguage(lang) {
             document.cookie = `vanillia_lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
             try {
-                await fetch('/api/preferences', {
+                await fetch(`${BASE_URL}/api/preferences`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ lang })
@@ -575,7 +576,7 @@ $theme = $theme ?? I18n::getTheme();
                 auto_refill: row.querySelector('.u-autorefill').checked ? 1 : 0,
                 is_active: row.querySelector('.u-active').checked ? 1 : 0
             };
-            const res = await fetch('/api/admin/user', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+            const res = await fetch(`${BASE_URL}/api/admin/user`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
             if (res.ok) {
                 btn.innerHTML = 'OK';
                 setTimeout(() => location.reload(), 600);
@@ -584,7 +585,7 @@ $theme = $theme ?? I18n::getTheme();
 
         async function resetUserQuotaNow(userId, name) {
             if (!confirm(I18N.admin_confirm_reset.replace('{name}', name))) return;
-            const res = await fetch('/api/admin/user', {
+            const res = await fetch(`${BASE_URL}/api/admin/user`, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ csrf_token: csrfToken, action: 'reset_quota', user_id: userId })
@@ -601,7 +602,7 @@ $theme = $theme ?? I18n::getTheme();
             document.getElementById('umDailyBody').innerHTML = `<tr><td colspan="6" class="text-center text-body-secondary">${escapeHtml(I18N.modal_usage_loading)}</td></tr>`;
             document.getElementById('umRecentBody').innerHTML = `<tr><td colspan="5" class="text-center text-body-secondary">${escapeHtml(I18N.modal_usage_loading)}</td></tr>`;
 
-            const res = await fetch(`/api/admin/users/${userId}/usage`);
+            const res = await fetch(`${BASE_URL}/api/admin/users/${userId}/usage`);
             const data = await res.json();
             if (!res.ok) return;
 
@@ -676,7 +677,7 @@ $theme = $theme ?? I18n::getTheme();
                 password: document.getElementById('nuPass').value,
                 monthly_eur: document.getElementById('nuLimit').value
             };
-            const res = await fetch('/api/admin/user', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+            const res = await fetch(`${BASE_URL}/api/admin/user`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
             if (res.ok) location.reload();
         }
 
@@ -697,7 +698,7 @@ $theme = $theme ?? I18n::getTheme();
                 is_default: row.querySelector('.m-default').checked ? 1 : 0,
                 is_enabled: row.querySelector('.m-enabled').checked ? 1 : 0
             };
-            const res = await fetch('/api/admin/model', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+            const res = await fetch(`${BASE_URL}/api/admin/model`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
             if (res.ok) {
                 btn.innerHTML = 'OK';
                 row.querySelector('.m-key').value = '';
@@ -719,19 +720,19 @@ $theme = $theme ?? I18n::getTheme();
                 base_url: document.getElementById('nmUrl').value,
                 api_key: document.getElementById('nmKey').value
             };
-            const res = await fetch('/api/admin/model', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+            const res = await fetch(`${BASE_URL}/api/admin/model`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
             if (res.ok) location.reload();
         }
 
         async function deleteModel(modelId) {
             if (!confirm(I18N.admin_confirm_delete_model)) return;
-            const res = await fetch('/api/admin/model', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ csrf_token: csrfToken, action: 'delete', model_id: modelId }) });
+            const res = await fetch(`${BASE_URL}/api/admin/model`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ csrf_token: csrfToken, action: 'delete', model_id: modelId }) });
             if (res.ok) location.reload();
         }
 
         async function saveGlobalPrompt(btn) {
             const val = document.getElementById('globalPromptInput').value;
-            const res = await fetch('/api/admin/settings', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ csrf_token: csrfToken, global_system_prompt: val }) });
+            const res = await fetch(`${BASE_URL}/api/admin/settings`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ csrf_token: csrfToken, global_system_prompt: val }) });
             if (res.ok) {
                 btn.textContent = I18N.admin_global_prompt_saved;
                 setTimeout(() => btn.textContent = I18N.admin_global_prompt_save, 1800);
@@ -746,7 +747,7 @@ $theme = $theme ?? I18n::getTheme();
             if (fileInput.files.length > 0) {
                 fd.append('file', fileInput.files[0]);
             }
-            const res = await fetch('/api/admin/knowledge', { method: 'POST', body: fd });
+            const res = await fetch(`${BASE_URL}/api/admin/knowledge`, { method: 'POST', body: fd });
             const data = await res.json();
             if (!res.ok) {
                 alert(data.error || 'RAG Error');
@@ -757,7 +758,7 @@ $theme = $theme ?? I18n::getTheme();
 
         async function deleteKnowledge(id) {
             if (!confirm(I18N.admin_rag_confirm_delete)) return;
-            await fetch('/api/admin/knowledge/' + id + '/delete', { method: 'POST' });
+            await fetch(`${BASE_URL}/api/admin/knowledge/` + id + '/delete', { method: 'POST' });
             location.reload();
         }
     </script>

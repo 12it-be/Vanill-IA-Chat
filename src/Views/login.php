@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 use VanillIA\Core\I18n;
 $lang = $lang ?? I18n::getLang();
 $theme = $theme ?? I18n::getTheme();
@@ -52,7 +52,7 @@ $theme = $theme ?? I18n::getTheme();
         </div>
 
         <?php if (!empty($entraEnabled)): ?>
-            <a href="/auth/entra" class="btn btn-outline-primary w-100 fw-semibold py-2 mb-3 d-flex align-items-center justify-content-center gap-2">
+            <a href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/auth/entra')) ?>" class="btn btn-outline-primary w-100 fw-semibold py-2 mb-3 d-flex align-items-center justify-content-center gap-2">
                 <i class="bi bi-microsoft"></i> <?= htmlspecialchars(I18n::t('login_entra_btn')) ?>
             </a>
             <div class="d-flex align-items-center my-3">
@@ -79,6 +79,7 @@ $theme = $theme ?? I18n::getTheme();
     </div>
 
     <script>
+        const BASE_URL = <?= json_encode(\VanillIA\Core\Router::basePath()) ?>;
         function syncThemeIcon(theme) {
             const icon = document.querySelector('#themeToggleBtn i');
             if (icon) {
@@ -95,7 +96,7 @@ $theme = $theme ?? I18n::getTheme();
             document.cookie = `vanillia_theme=${next}; path=/; max-age=31536000; SameSite=Lax`;
             syncThemeIcon(next);
             try {
-                await fetch('/api/preferences', {
+                await fetch(`${BASE_URL}/api/preferences', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ theme: next })
@@ -106,7 +107,7 @@ $theme = $theme ?? I18n::getTheme();
         async function switchLanguage(lang) {
             document.cookie = `vanillia_lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
             try {
-                await fetch('/api/preferences', {
+                await fetch(`${BASE_URL}/api/preferences', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ lang })
@@ -124,7 +125,7 @@ $theme = $theme ?? I18n::getTheme();
 
             const formData = Object.fromEntries(new FormData(e.target));
             try {
-                const res = await fetch('/api/auth/login', {
+                const res = await fetch(`${BASE_URL}/api/auth/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(formData)

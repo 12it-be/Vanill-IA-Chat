@@ -424,7 +424,7 @@ SQL
                 <h6 class="fw-bold mb-1"><?= htmlspecialchars($T['success_title']) ?></h6>
                 <?= htmlspecialchars($T['success_desc']) ?>
             </div>
-            <a href="/login" class="btn btn-primary w-100 fw-semibold py-2"><?= htmlspecialchars($T['success_btn']) ?></a>
+            <a href="login" class="btn btn-primary w-100 fw-semibold py-2"><?= htmlspecialchars($T['success_btn']) ?></a>
         <?php else: ?>
             <form method="POST" autocomplete="off">
                 <h6 class="fw-bold mb-3 pb-2 border-bottom border-secondary border-opacity-25"><?= htmlspecialchars($T['sec_db']) ?></h6>

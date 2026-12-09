@@ -27,7 +27,7 @@ Env::load(__DIR__ . '/../.env');
 $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $lockFile    = __DIR__ . '/../storage/installed.lock';
 if (!file_exists($lockFile) && !str_ends_with($requestPath, '/install') && !str_ends_with($requestPath, '/install.php')) {
-    header('Location: /install');
+    header('Location: ' . Router::url('/install'));
     exit;
 }
 

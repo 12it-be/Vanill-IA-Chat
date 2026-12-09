@@ -33,7 +33,7 @@ class ChatController
     public function index(): void
     {
         if (empty($_SESSION['user_id'])) {
-            header('Location: /login');
+            header('Location: ' . \VanillIA\Core\Router::url('/login'));
             exit;
         }
 
@@ -43,7 +43,7 @@ class ChatController
         $user = User::findById((int)$_SESSION['user_id']);
         if (!$user || (int)$user['is_active'] !== 1) {
             session_destroy();
-            header('Location: /login');
+            header('Location: ' . \VanillIA\Core\Router::url('/login'));
             exit;
         }
 
@@ -265,7 +265,7 @@ class ChatController
     public function exportConversation(array $params): void
     {
         if (empty($_SESSION['user_id'])) {
-            header('Location: /login');
+            header('Location: ' . \VanillIA\Core\Router::url('/login'));
             exit;
         }
 

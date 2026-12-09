@@ -15,7 +15,7 @@ class AuthController
     public function showLogin(): void
     {
         if (!empty($_SESSION['user_id'])) {
-            header('Location: /');
+            header('Location: ' . \VanillIA\Core\Router::url('/'));
             exit;
         }
         $lang = I18n::init();
@@ -73,7 +73,7 @@ class AuthController
                 I18n::setThemeCookie($user['preferred_theme']);
             }
 
-            echo json_encode(['success' => true, 'redirect' => '/']);
+            echo json_encode(['success' => true, 'redirect' => \VanillIA\Core\Router::url('/')]);
         } catch (Throwable $e) {
             error_log('[Login Error] ' . $e->getMessage());
             http_response_code(500);
@@ -146,7 +146,7 @@ class AuthController
     public function redirectToEntra(): void
     {
         if (Env::get('ENTRA_ENABLED') !== 'true') {
-            header('Location: /login');
+            header('Location: ' . \VanillIA\Core\Router::url('/login'));
             exit;
         }
 
@@ -226,7 +226,7 @@ class AuthController
         $_SESSION['user_id'] = (int)$user['id'];
         $_SESSION['role'] = $user['role'];
 
-        header('Location: /');
+        header('Location: ' . \VanillIA\Core\Router::url('/'));
         exit;
     }
 
@@ -234,7 +234,7 @@ class AuthController
     {
         $_SESSION = [];
         session_destroy();
-        header('Location: /login');
+        header('Location: ' . \VanillIA\Core\Router::url('/login'));
         exit;
     }
 }

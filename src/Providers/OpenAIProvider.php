@@ -33,6 +33,7 @@ class OpenAIProvider implements LLMProviderInterface
         $chosen = $candidates[0];
 
         if (count($candidates) > 1) {
+            $found = false;
             foreach ($candidates as $base) {
                 $healthUrl = rtrim($base, '/');
                 $healthUrl = preg_replace('#/v1(/chat/completions)?$#', '', $healthUrl) . '/health';
@@ -47,7 +48,50 @@ class OpenAIProvider implements LLMProviderInterface
                 curl_close($probe);
                 if ($ok !== false && $code >= 200 && $code < 500) {
                     $chosen = $base;
+                    $found = true;
                     break;
+                }
+            }
+
+            // Si le LLM local a été mis en pause par le serveur d'images local, on le réveille automatiquement
+            if (!$found && $this->isLocal) {
+                $imgRaw = trim((string)Env::get('LOCAL_IMAGE_BASE_URL', ''));
+                $imgKey = trim((string)Env::get('LOCAL_IMAGE_API_KEY', Env::get('LOCAL_LLM_API_KEY', '')));
+                if ($imgRaw !== '') {
+                    foreach (array_filter(array_map('trim', explode(',', $imgRaw))) as $imgBase) {
+                        $uCh = curl_init(rtrim($imgBase, '/') . '/unload?restore_llm=true');
+                        $uHeaders = $imgKey !== '' ? ["Authorization: Bearer {$imgKey}"] : [];
+                        curl_setopt_array($uCh, [
+                            CURLOPT_POST           => true,
+                            CURLOPT_HTTPHEADER     => $uHeaders,
+                            CURLOPT_RETURNTRANSFER => true,
+                            CURLOPT_CONNECTTIMEOUT => 2,
+                            CURLOPT_TIMEOUT        => 5,
+                        ]);
+                        $uRes = curl_exec($uCh);
+                        curl_close($uCh);
+                        if ($uRes !== false) {
+                            for ($w = 0; $w < 12; $w++) {
+                                echo ": keepalive\n\n";
+                                if (ob_get_level() > 0) { @ob_flush(); }
+                                flush();
+                                sleep(2);
+                                foreach ($candidates as $base) {
+                                    $hUrl = preg_replace('#/v1(/chat/completions)?$#', '', rtrim($base, '/')) . '/health';
+                                    $p = curl_init($hUrl);
+                                    curl_setopt_array($p, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 1, CURLOPT_TIMEOUT => 2]);
+                                    $ok = curl_exec($p);
+                                    $c  = (int)curl_getinfo($p, CURLINFO_HTTP_CODE);
+                                    curl_close($p);
+                                    if ($ok !== false && $c === 200) {
+                                        $chosen = $base;
+                                        break 3;
+                                    }
+                                }
+                            }
+                            break;
+                        }
+                    }
                 }
             }
         }

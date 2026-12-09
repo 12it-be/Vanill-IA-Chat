@@ -1,0 +1,5 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Bloquer tout accès direct à .env, src/, storage/
+    RewriteRule ^(\.env|src/|storage/) - [F,L]
+</IfModule>

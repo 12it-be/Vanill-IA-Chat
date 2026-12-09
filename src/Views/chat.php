@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 use VanillIA\Core\I18n;
 
 $lang = $lang ?? I18n::getLang();
@@ -120,6 +120,7 @@ $hljsHref = $theme === 'light'
             border: 1px solid var(--card-border);
             overflow-x: auto;
         }
+        .markdown-body img { max-width: 100%; max-height: 540px; border-radius: 12px; margin: 8px 0; display: block; border: 1px solid rgba(255,255,255,0.12); }
         .markdown-body p:last-child { margin-bottom: 0; }
 
         .conv-item {
@@ -146,7 +147,7 @@ $hljsHref = $theme === 'light'
     <!-- HEADER COCKPIT RESPONSIVE -->
     <header class="border-bottom border-secondary border-opacity-25 bg-body px-2 px-md-3 py-2 d-flex align-items-center justify-content-between gap-2 flex-nowrap">
 
-        <!-- Partie Gauche : Menu Historique + Logo + Modèle + Bouton Nouveau -->
+        <!-- Partie Gauche : Menu Historique + Logo + ModÃ¨le + Bouton Nouveau -->
         <div class="d-flex align-items-center gap-1 gap-sm-2 min-w-0 flex-grow-1">
             <button class="btn btn-sm btn-outline-secondary border-0 flex-shrink-0" data-bs-toggle="offcanvas" data-bs-target="#sidebarHistory" title="<?= htmlspecialchars(I18n::t('chat_history')) ?>">
                 <i class="bi bi-layout-sidebar fs-5"></i>
@@ -157,7 +158,7 @@ $hljsHref = $theme === 'light'
             <select id="modelSelector" class="form-select form-select-sm bg-body-tertiary border-secondary border-opacity-25 fw-medium model-select">
                 <?php foreach ($models as $m): ?>
                     <option value="<?= (int)$m['id'] ?>" <?= $m['is_default'] ? 'selected' : '' ?>>
-                        ✦ <?= htmlspecialchars($m['display_name']) ?><?= ($m['min_role'] ?? 'user') === 'admin' ? ' [Admin]' : '' ?>
+                        âœ¦ <?= htmlspecialchars($m['display_name']) ?><?= ($m['min_role'] ?? 'user') === 'admin' ? ' [Admin]' : '' ?>
                     </option>
                 <?php endforeach; ?>
             </select>
@@ -167,7 +168,7 @@ $hljsHref = $theme === 'light'
             </button>
         </div>
 
-        <!-- Partie Droite : Jauge Quota + Langue + Thème + Actions -->
+        <!-- Partie Droite : Jauge Quota + Langue + ThÃ¨me + Actions -->
         <div class="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
 
             <!-- Jauge Quota en % -->
@@ -182,7 +183,7 @@ $hljsHref = $theme === 'light'
                 </div>
             </div>
 
-            <!-- Sélecteur Langue FR / EN + Switch Thème (Desktop & Tablet) -->
+            <!-- SÃ©lecteur Langue FR / EN + Switch ThÃ¨me (Desktop & Tablet) -->
             <div class="d-none d-md-flex align-items-center gap-1 me-1">
                 <div class="btn-group btn-group-sm" role="group" aria-label="Language">
                     <button type="button" class="btn <?= $lang === 'fr' ? 'btn-primary' : 'btn-outline-secondary' ?> py-0 px-2" style="font-size: 0.75rem;" onclick="switchLanguage('fr')">FR</button>
@@ -208,17 +209,17 @@ $hljsHref = $theme === 'light'
                 </button>
 
                 <?php if ($user['role'] === 'admin'): ?>
-                    <a href="/admin" class="btn btn-sm btn-outline-info border-0 rounded-circle" title="<?= htmlspecialchars(I18n::t('chat_admin_title')) ?>">
+                    <a href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/admin')) ?>" class="btn btn-sm btn-outline-info border-0 rounded-circle" title="<?= htmlspecialchars(I18n::t('chat_admin_title')) ?>">
                         <i class="bi bi-gear-wide-connected fs-5"></i>
                     </a>
                 <?php endif; ?>
 
-                <a href="/logout" class="btn btn-sm btn-outline-danger border-0 rounded-circle" title="<?= htmlspecialchars(I18n::t('chat_logout')) ?>">
+                <a href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/logout')) ?>" class="btn btn-sm btn-outline-danger border-0 rounded-circle" title="<?= htmlspecialchars(I18n::t('chat_logout')) ?>">
                     <i class="bi bi-power fs-5"></i>
                 </a>
             </div>
 
-            <!-- Menu Déroulant Mobile -->
+            <!-- Menu DÃ©roulant Mobile -->
             <div class="dropdown d-md-none">
                 <button class="btn btn-sm btn-outline-secondary border-0 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-three-dots-vertical fs-5"></i>
@@ -257,14 +258,14 @@ $hljsHref = $theme === 'light'
                     <?php if ($user['role'] === 'admin'): ?>
                         <li><hr class="dropdown-divider"></li>
                         <li>
-                            <a class="dropdown-item text-info py-2" href="/admin">
+                            <a class="dropdown-item text-info py-2" href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/admin')) ?>">
                                 <i class="bi bi-gear-wide-connected me-2"></i><?= htmlspecialchars(I18n::t('chat_admin_title')) ?>
                             </a>
                         </li>
                     <?php endif; ?>
                     <li><hr class="dropdown-divider"></li>
                     <li>
-                        <a class="dropdown-item text-danger py-2" href="/logout">
+                        <a class="dropdown-item text-danger py-2" href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/logout')) ?>">
                             <i class="bi bi-power me-2"></i><?= htmlspecialchars(I18n::t('chat_logout')) ?>
                         </a>
                     </li>
@@ -277,7 +278,7 @@ $hljsHref = $theme === 'light'
     <!-- SIDEBAR OFFCANVAS -->
     <div class="offcanvas offcanvas-start bg-body" tabindex="-1" id="sidebarHistory" style="width: 320px;">
         <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
-            <h6 class="offcanvas-title fw-bold mb-0">Vanill-<span class="text-primary">IA</span> Chat — <?= htmlspecialchars(I18n::t('chat_conversations')) ?></h6>
+            <h6 class="offcanvas-title fw-bold mb-0">Vanill-<span class="text-primary">IA</span> Chat â€” <?= htmlspecialchars(I18n::t('chat_conversations')) ?></h6>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
         </div>
         <div class="offcanvas-body d-flex flex-column p-2">
@@ -436,7 +437,7 @@ $hljsHref = $theme === 'light'
         </div>
     </div>
 
-    <!-- MODALE PROMPT DE CONVERSATION PERSONNALISÉ -->
+    <!-- MODALE PROMPT DE CONVERSATION PERSONNALISÃ‰ -->
     <div class="modal fade" id="convPromptModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-secondary border-opacity-25">
@@ -479,6 +480,7 @@ $hljsHref = $theme === 'light'
     <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
 
     <script>
+        const BASE_URL = <?= json_encode(\VanillIA\Core\Router::basePath()) ?>;
         const I18N = <?= json_encode(I18n::all(), JSON_UNESCAPED_UNICODE) ?>;
         const CURRENT_LANG = <?= json_encode($lang) ?>;
         const LOCALE = CURRENT_LANG === 'en' ? 'en-US' : 'fr-FR';
@@ -512,7 +514,7 @@ $hljsHref = $theme === 'light'
             document.cookie = `vanillia_theme=${next}; path=/; max-age=31536000; SameSite=Lax`;
             syncThemeAssets(next);
             try {
-                await fetch('/api/preferences', {
+                await fetch(`${BASE_URL}/api/preferences`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ theme: next })
@@ -523,7 +525,7 @@ $hljsHref = $theme === 'light'
         async function switchLanguage(lang) {
             document.cookie = `vanillia_lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
             try {
-                await fetch('/api/preferences', {
+                await fetch(`${BASE_URL}/api/preferences`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ lang })
@@ -611,7 +613,7 @@ $hljsHref = $theme === 'light'
             document.getElementById('muDailyBody').innerHTML = `<tr><td colspan="6" class="text-center text-body-secondary">${escapeHtml(I18N.modal_usage_loading)}</td></tr>`;
             document.getElementById('muModelsBody').innerHTML = `<tr><td colspan="4" class="text-center text-body-secondary">${escapeHtml(I18N.modal_usage_loading)}</td></tr>`;
 
-            const res = await fetch('/api/quota/usage');
+            const res = await fetch(`${BASE_URL}/api/quota/usage`);
             const data = await res.json();
             if (!res.ok) return;
 
@@ -825,7 +827,7 @@ $hljsHref = $theme === 'light'
             const item = document.querySelector(`.conv-item[data-id="${convId}"]`);
             if (!item) return;
 
-            const res = await fetch(`/api/conversations/${convId}/pin`, { method: 'POST' });
+            const res = await fetch(`${BASE_URL}/api/conversations/${convId}/pin`, { method: 'POST' });
             const data = await res.json();
             if (!res.ok) return;
 
@@ -866,7 +868,7 @@ $hljsHref = $theme === 'light'
                 }
 
                 item.innerHTML = buildSidebarItemHtml(convId, newTitle, isPinned);
-                await fetch(`/api/conversations/${convId}/rename`, {
+                await fetch(`${BASE_URL}/api/conversations/${convId}/rename`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ title: newTitle })
@@ -898,7 +900,7 @@ $hljsHref = $theme === 'light'
                 formData.append('file', file);
 
                 try {
-                    const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                    const res = await fetch(`${BASE_URL}/api/upload`, { method: 'POST', body: formData });
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.error || I18N.card_upload_error);
 
@@ -959,7 +961,7 @@ $hljsHref = $theme === 'light'
             let accumulatedText = '';
 
             try {
-                const response = await fetch('/api/chat/stream', {
+                const response = await fetch(`${BASE_URL}/api/chat/stream`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1053,7 +1055,7 @@ $hljsHref = $theme === 'light'
             const container = document.getElementById('cardsContainer');
             container.innerHTML = '';
 
-            const res = await fetch(`/api/conversations/${convId}`);
+            const res = await fetch(`${BASE_URL}/api/conversations/${convId}`);
             const data = await res.json();
             if (!res.ok) return;
 
@@ -1078,7 +1080,7 @@ $hljsHref = $theme === 'light'
 
         function exportCurrentConversation() {
             if (!currentConversationId) return;
-            window.location.href = `/api/conversations/${currentConversationId}/export`;
+            window.location.href = `${BASE_URL}/api/conversations/${currentConversationId}/export`;
         }
 
         function openConvPromptModal() {
@@ -1089,7 +1091,7 @@ $hljsHref = $theme === 'light'
         async function saveConversationPrompt() {
             currentConversationSystemPrompt = document.getElementById('convSystemPromptInput').value.trim();
             if (currentConversationId) {
-                await fetch(`/api/conversations/${currentConversationId}/prompt`, {
+                await fetch(`${BASE_URL}/api/conversations/${currentConversationId}/prompt`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ system_prompt: currentConversationSystemPrompt })
@@ -1100,7 +1102,7 @@ $hljsHref = $theme === 'light'
         async function deleteConversation(convId, event) {
             event.stopPropagation();
             if (!confirm(I18N.chat_delete_confirm)) return;
-            await fetch(`/api/conversations/${convId}/delete`, { method: 'POST' });
+            await fetch(`${BASE_URL}/api/conversations/${convId}/delete`, { method: 'POST' });
             document.querySelector(`.conv-item[data-id="${convId}"]`)?.remove();
             if (currentConversationId === convId) startNewConversation();
         }
@@ -1133,7 +1135,7 @@ $hljsHref = $theme === 'light'
         }
 
         async function refreshMemoriesList() {
-            const res = await fetch('/api/memories');
+            const res = await fetch(`${BASE_URL}/api/memories`);
             const data = await res.json();
             const list = document.getElementById('memoriesList');
             if (!data.memories || data.memories.length === 0) {
@@ -1155,7 +1157,7 @@ $hljsHref = $theme === 'light'
             const input = document.getElementById('newMemoryInput');
             const content = input.value.trim();
             if (!content) return;
-            await fetch('/api/memories', {
+            await fetch(`${BASE_URL}/api/memories`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ content })
@@ -1165,7 +1167,7 @@ $hljsHref = $theme === 'light'
         }
 
         async function deleteMemory(id) {
-            await fetch(`/api/memories/${id}/delete`, { method: 'POST' });
+            await fetch(`${BASE_URL}/api/memories/${id}/delete`, { method: 'POST' });
             await refreshMemoriesList();
         }
 

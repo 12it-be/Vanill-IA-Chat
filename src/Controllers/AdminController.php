@@ -15,7 +15,7 @@ class AdminController
     private function requireAdmin(): array
     {
         if (empty($_SESSION['user_id'])) {
-            header('Location: /login');
+            header('Location: ' . \VanillIA\Core\Router::url('/login'));
             exit;
         }
         $user = User::findById((int)$_SESSION['user_id']);
