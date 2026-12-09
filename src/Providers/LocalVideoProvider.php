@@ -83,7 +83,7 @@ class LocalVideoProvider implements LLMProviderInterface
             'model'          => $this->modelId ?: 'wan2.2-ti2v-5b',
             'prompt'         => $prompt,
             'num_frames'     => 65,
-            'steps'          => 30,
+            'steps'          => 40,
             'guidance_scale' => 5.0,
             'fps'            => 16,
         ];
