@@ -120,7 +120,7 @@ $hljsHref = $theme === 'light'
             border: 1px solid var(--card-border);
             overflow-x: auto;
         }
-        .markdown-body img { max-width: 100%; max-height: 540px; border-radius: 12px; margin: 8px 0; display: block; border: 1px solid rgba(255,255,255,0.12); }
+        .markdown-body img, .markdown-body video { max-width: 100%; max-height: 540px; border-radius: 12px; margin: 8px 0; display: block; border: 1px solid rgba(255,255,255,0.12); }
         .markdown-body p:last-child { margin-bottom: 0; }
 
         .conv-item {
@@ -1181,7 +1181,10 @@ $hljsHref = $theme === 'light'
 
         function renderMarkdown(md) {
             const cleanMd = (md || '').replace(/<memory_save>[\s\S]*?(?:<\/memory_save>|$)/gi, '').trim();
-            return DOMPurify.sanitize(marked.parse(cleanMd));
+            return DOMPurify.sanitize(marked.parse(cleanMd), {
+                ADD_TAGS: ['video', 'source'],
+                ADD_ATTR: ['controls', 'autoplay', 'loop', 'muted', 'playsinline', 'src', 'type', 'download']
+            });
         }
 
         function escapeHtml(str) {

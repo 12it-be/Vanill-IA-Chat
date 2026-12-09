@@ -181,6 +181,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 '# Serveur Génération d\'Images Local (Z-Image-Turbo / OpenAI-compatible)',
                 'LOCAL_IMAGE_BASE_URL=""',
                 'LOCAL_IMAGE_API_KEY=""',
+                'LOCAL_VIDEO_BASE_URL=""',
+                'LOCAL_VIDEO_API_KEY=""',
             ];
 
             if (file_put_contents($envFile, implode("\n", $envLines) . "\n") === false) {
@@ -211,7 +213,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             CREATE TABLE IF NOT EXISTS ai_models (
                 id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                provider ENUM('google_ai', 'vertex_gemini', 'anthropic', 'openai', 'local', 'local_image') NOT NULL DEFAULT 'google_ai',
+                provider ENUM('google_ai', 'vertex_gemini', 'anthropic', 'openai', 'local', 'local_image', 'local_video') NOT NULL DEFAULT 'google_ai',
                 model_identifier VARCHAR(100) NOT NULL,
                 display_name VARCHAR(100) NOT NULL,
                 min_role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
@@ -320,7 +322,8 @@ SQL;
                     ('anthropic', 'claude-3-7-sonnet-latest', 'Claude 3.7 Sonnet', 'admin', 1, 0, 3000000, 15000000),
                     ('openai', 'gpt-4o', 'ChatGPT (GPT-4o)', 'user', 1, 0, 2500000, 10000000),
                     ('local', 'local-model', 'Modèle Local (OpenAI-compatible)', 'user', 0, 0, 0, 0),
-                    ('local_image', 'z-image-turbo', 'Z-Image-Turbo (Images Local)', 'user', 0, 0, 0, 0)
+                    ('local_image', 'z-image-turbo', 'Z-Image-Turbo (Images Local)', 'user', 0, 0, 0, 0),
+                    ('local_video', 'wan2.2-ti2v-5b', 'Wan 2.2 5B (Vidéo Local)', 'user', 0, 0, 0, 0)
 SQL
                 );
             }

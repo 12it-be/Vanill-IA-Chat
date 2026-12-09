@@ -267,6 +267,7 @@ $theme = $theme ?? I18n::getTheme();
                                     <option value="openai" <?= $m['provider'] === 'openai' ? 'selected' : '' ?>>OpenAI</option>
                                     <option value="local" <?= $m['provider'] === 'local' ? 'selected' : '' ?>>Local (OpenAI-compatible)</option>
                                     <option value="local_image" <?= $m['provider'] === 'local_image' ? 'selected' : '' ?>>Local Image (Z-Image / SD)</option>
+                                    <option value="local_video" <?= $m['provider'] === 'local_video' ? 'selected' : '' ?>>Local Vidéo (Wan2.2 / LTX)</option>
                                 </select>
                             </td>
                             <td><input type="text" class="form-control form-control-sm bg-body-tertiary text-info font-monospace m-id" value="<?= htmlspecialchars($m['model_identifier']) ?>"></td>
@@ -437,6 +438,7 @@ $theme = $theme ?? I18n::getTheme();
                                 <option value="openai">OpenAI (ChatGPT)</option>
                                 <option value="local">Local (llama-server / Ollama / vLLM)</option>
                                 <option value="local_image">Local Image (Z-Image-Turbo / /v1/images/generations)</option>
+                                <option value="local_video">Local Vidéo (Wan 2.2 / /v1/videos/generations)</option>
                             </select>
                         </div>
                         <div class="col-6">
