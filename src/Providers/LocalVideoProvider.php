@@ -21,7 +21,13 @@ class LocalVideoProvider implements LLMProviderInterface
     {
         $raw = trim((string)($this->config['base_url'] ?? ''));
         if ($raw === '') {
-            $raw = trim((string)Env::get('LOCAL_VIDEO_BASE_URL', Env::get('LOCAL_IMAGE_BASE_URL', 'http://127.0.0.1:8081')));
+            $raw = trim((string)Env::get('LOCAL_VIDEO_BASE_URL', ''));
+        }
+        if ($raw === '') {
+            $raw = trim((string)Env::get('LOCAL_IMAGE_BASE_URL', ''));
+        }
+        if ($raw === '') {
+            $raw = 'http://127.0.0.1:8081';
         }
 
         $candidates = array_values(array_filter(array_map('trim', explode(',', $raw))));
