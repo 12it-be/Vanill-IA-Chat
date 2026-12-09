@@ -120,6 +120,9 @@ $hljsHref = $theme === 'light'
             border: 1px solid var(--card-border);
             overflow-x: auto;
         }
+        .markdown-body pre { position: relative; padding-top: 34px; }
+        .code-copy-btn { position: absolute; top: 6px; right: 6px; z-index: 2; font-size: 0.72rem; padding: 2px 8px; border-radius: 6px; background: rgba(33, 38, 45, 0.9); color: #c9d1d9; border: 1px solid rgba(255, 255, 255, 0.14); cursor: pointer; }
+        .code-copy-btn:hover { background: #30363d; color: #fff; }
         .markdown-body img, .markdown-body video { max-width: 100%; max-height: 540px; border-radius: 12px; margin: 8px 0; display: block; border: 1px solid rgba(255,255,255,0.12); }
         .markdown-body p:last-child { margin-bottom: 0; }
 
@@ -534,10 +537,50 @@ $hljsHref = $theme === 'light'
             window.location.reload();
         }
 
+        async function copyTextToClipboard(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (e) {}
+            }
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+            return ok;
+        }
+
         function highlightCodeBlocks(container = document) {
             if (typeof hljs !== 'undefined' && typeof hljs.highlightElement === 'function') {
-                container.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+                container.querySelectorAll('pre code').forEach(el => {
+                    try { hljs.highlightElement(el); } catch (e) {}
+                });
             }
+            container.querySelectorAll('pre').forEach(pre => {
+                if (pre.querySelector('.code-copy-btn')) return;
+                const codeEl = pre.querySelector('code');
+                if (!codeEl) return;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'code-copy-btn';
+                btn.innerHTML = `<i class="bi bi-copy me-1"></i>${escapeHtml(I18N.card_copy)}`;
+                btn.onclick = async () => {
+                    await copyTextToClipboard(codeEl.innerText);
+                    btn.innerHTML = `<i class="bi bi-check2 text-success me-1"></i>${escapeHtml(I18N.card_copied)}`;
+                    setTimeout(() => { btn.innerHTML = `<i class="bi bi-copy me-1"></i>${escapeHtml(I18N.card_copy)}`; }, 1600);
+                };
+                pre.appendChild(btn);
+            });
         }
 
         function formatMessageDateTime(rawDate) {
@@ -1172,9 +1215,11 @@ $hljsHref = $theme === 'light'
             await refreshMemoriesList();
         }
 
-        function copyCardResponse(btn) {
-            const text = btn.closest('.flex-grow-1').querySelector('.ai-response-body').innerText;
-            navigator.clipboard.writeText(text);
+        async function copyCardResponse(btn) {
+            const body = btn.closest('.flex-grow-1').querySelector('.ai-response-body').cloneNode(true);
+            body.querySelectorAll('.code-copy-btn').forEach(el => el.remove());
+            const text = body.innerText.trim();
+            await copyTextToClipboard(text);
             btn.innerHTML = `<i class="bi bi-check2 text-success me-1"></i> ${escapeHtml(I18N.card_copied)}`;
             setTimeout(() => btn.innerHTML = `<i class="bi bi-copy me-1"></i> ${escapeHtml(I18N.card_copy)}`, 1800);
         }
