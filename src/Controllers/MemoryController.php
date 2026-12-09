@@ -3,6 +3,7 @@
 namespace VanillIA\Controllers;
 
 use VanillIA\Core\Database;
+use VanillIA\Core\Security;
 
 class MemoryController
 {
@@ -33,6 +34,11 @@ class MemoryController
     {
         $userId = $this->requireAuth();
         header('Content-Type: application/json');
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
+            return;
+        }
 
         $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
         $content = trim(strip_tags($input['content'] ?? ''));
@@ -60,6 +66,11 @@ class MemoryController
     {
         $userId = $this->requireAuth();
         header('Content-Type: application/json');
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
+            return;
+        }
         $memId = (int)($params['id'] ?? 0);
 
         $db = Database::getInstance();
@@ -73,6 +84,11 @@ class MemoryController
     {
         $userId = $this->requireAuth();
         header('Content-Type: application/json');
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
+            return;
+        }
         $memId = (int)($params['id'] ?? 0);
 
         $db = Database::getInstance();

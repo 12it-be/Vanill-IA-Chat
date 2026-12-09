@@ -135,6 +135,9 @@ class LocalVideoProvider implements LLMProviderInterface
             CURLOPT_TIMEOUT          => 0,
             CURLOPT_NOPROGRESS       => false,
             CURLOPT_PROGRESSFUNCTION => static function () use ($sendKeepalive): int {
+                if (connection_aborted()) {
+                    return 1;
+                }
                 $sendKeepalive();
                 return 0;
             },
@@ -165,9 +168,9 @@ class LocalVideoProvider implements LLMProviderInterface
             throw new RuntimeException("Décodage base64 de la vidéo échoué.");
         }
 
-        $genDir = dirname(__DIR__, 2) . '/public/generated';
-        if (!is_dir($genDir) && !@mkdir($genDir, 0755, true)) {
-            throw new RuntimeException("Impossible de créer le dossier public/generated.");
+        $genDir = dirname(__DIR__, 2) . '/storage/generated';
+        if (!is_dir($genDir) && !@mkdir($genDir, 0750, true)) {
+            throw new RuntimeException("Impossible de créer le dossier storage/generated.");
         }
 
         $filename = 'vid_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.mp4';
@@ -175,7 +178,7 @@ class LocalVideoProvider implements LLMProviderInterface
             throw new RuntimeException("Impossible d'enregistrer la vidéo générée.");
         }
 
-        $vidUrl     = Router::url('/generated/' . $filename);
+        $vidUrl     = Router::url('/api/media/' . $filename);
         $elapsed    = $data['elapsed_seconds'] ?? null;
         $seed       = $data['seed'] ?? null;
         $mode       = $data['mode'] ?? null;

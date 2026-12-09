@@ -484,6 +484,19 @@ $hljsHref = $theme === 'light'
 
     <script>
         const BASE_URL = <?= json_encode(\VanillIA\Core\Router::basePath()) ?>;
+        const CSRF_TOKEN = <?= json_encode($csrfToken) ?>;
+        (function () {
+            const origFetch = window.fetch.bind(window);
+            window.fetch = function (input, init) {
+                const opts = init ? Object.assign({}, init) : {};
+                if ((opts.method || 'GET').toUpperCase() === 'POST') {
+                    const hdrs = new Headers(opts.headers || {});
+                    if (!hdrs.has('X-CSRF-Token')) hdrs.set('X-CSRF-Token', CSRF_TOKEN);
+                    opts.headers = hdrs;
+                }
+                return origFetch(input, opts);
+            };
+        })();
         const I18N = <?= json_encode(I18n::all(), JSON_UNESCAPED_UNICODE) ?>;
         const CURRENT_LANG = <?= json_encode($lang) ?>;
         const LOCALE = CURRENT_LANG === 'en' ? 'en-US' : 'fr-FR';
@@ -1174,7 +1187,7 @@ $hljsHref = $theme === 'light'
                     const aiText = nextMsg ? nextMsg.content : '';
                     const aiDate = nextMsg ? (nextMsg.created_at || '') : '';
                     const tokens = nextMsg ? `${(parseInt(nextMsg.tokens_input || 0) + parseInt(nextMsg.tokens_output || 0))} ${I18N.card_tokens}` : '';
-                    createExchangeCard(userText, [], aiText, tokens, userDate, aiDate);
+                    createExchangeCard(userText, msgs[i].attachments || [], aiText, tokens, userDate, aiDate);
                     if (nextMsg) i++;
                 }
             }

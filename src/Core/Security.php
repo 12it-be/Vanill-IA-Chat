@@ -44,12 +44,13 @@ class Security
         return $_SESSION['csrf_token'];
     }
 
-    public static function validateCsrf(?string $token): bool
+    public static function validateCsrf(?string $token = null): bool
     {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
-        return !empty($token) && !empty($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
+        $candidate = ($token !== null && $token !== '') ? $token : ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+        return $candidate !== '' && !empty($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $candidate);
     }
 
     public static function encrypt(string $data): string

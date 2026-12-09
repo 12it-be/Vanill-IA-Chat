@@ -69,6 +69,7 @@ $router->post('/api/conversations/{id}/rename', [\VanillIA\Controllers\ChatContr
 $router->post('/api/conversations/{id}/pin', [\VanillIA\Controllers\ChatController::class, 'togglePinConversation']);
 $router->post('/api/conversations/{id}/delete', [\VanillIA\Controllers\ChatController::class, 'deleteConversation']);
 $router->post('/api/upload', [\VanillIA\Controllers\FileController::class, 'upload']);
+$router->get('/api/media/{filename}', [\VanillIA\Controllers\FileController::class, 'serveMedia']);
 
 // Souvenirs (Memory Engine)
 $router->get('/api/memories', [\VanillIA\Controllers\MemoryController::class, 'list']);

@@ -33,6 +33,10 @@ class Env
 
     public static function get(string $key, mixed $default = null): mixed
     {
-        return self::$variables[$key] ?? getenv($key) ?? $default;
+        if (array_key_exists($key, self::$variables) && self::$variables[$key] !== '') {
+            return self::$variables[$key];
+        }
+        $env = getenv($key);
+        return ($env !== false && $env !== '') ? $env : $default;
     }
 }

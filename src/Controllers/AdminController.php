@@ -354,6 +354,12 @@ class AdminController
         $admin = $this->requireAdmin();
         header('Content-Type: application/json');
 
+        if (!Security::validateCsrf($_POST['csrf_token'] ?? null)) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
+            return;
+        }
+
         try {
             $db = Database::getInstance();
             $title = trim($_POST['title'] ?? '');
@@ -391,6 +397,12 @@ class AdminController
     {
         $this->requireAdmin();
         header('Content-Type: application/json');
+
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
+            return;
+        }
         $docId = (int)($params['id'] ?? 0);
 
         $db = Database::getInstance();

@@ -528,6 +528,18 @@ $theme = $theme ?? I18n::getTheme();
     <script>
         const BASE_URL = <?= json_encode(\VanillIA\Core\Router::basePath()) ?>;
         const csrfToken = "<?= htmlspecialchars($csrfToken) ?>";
+        (function () {
+            const origFetch = window.fetch.bind(window);
+            window.fetch = function (input, init) {
+                const opts = init ? Object.assign({}, init) : {};
+                if ((opts.method || 'GET').toUpperCase() === 'POST') {
+                    const hdrs = new Headers(opts.headers || {});
+                    if (!hdrs.has('X-CSRF-Token')) hdrs.set('X-CSRF-Token', csrfToken);
+                    opts.headers = hdrs;
+                }
+                return origFetch(input, opts);
+            };
+        })();
         const I18N = <?= json_encode(I18n::all(), JSON_UNESCAPED_UNICODE) ?>;
         const CURRENT_LANG = <?= json_encode($lang) ?>;
         const LOCALE = CURRENT_LANG === 'en' ? 'en-US' : 'fr-FR';

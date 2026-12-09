@@ -181,6 +181,22 @@ class ChatController
         $msgStmt->execute([$convId]);
         $messages = $msgStmt->fetchAll();
 
+        // Charger les pièces jointes associées à chaque message
+        if (!empty($messages)) {
+            $msgIds = array_map(static fn($m) => (int)$m['id'], $messages);
+            $placeholders = implode(',', array_fill(0, count($msgIds), '?'));
+            $attStmt = $db->prepare("SELECT id, message_id, original_name, mime_type, file_size FROM attachments WHERE user_id = ? AND message_id IN ({$placeholders})");
+            $attStmt->execute(array_merge([$userId], $msgIds));
+            $attByMsg = [];
+            foreach ($attStmt->fetchAll() as $att) {
+                $attByMsg[(int)$att['message_id']][] = $att;
+            }
+            foreach ($messages as &$msg) {
+                $msg['attachments'] = $attByMsg[(int)$msg['id']] ?? [];
+            }
+            unset($msg);
+        }
+
         echo json_encode([
             'conversation' => $conv,
             'messages'     => $messages
@@ -192,6 +208,11 @@ class ChatController
         header('Content-Type: application/json');
         if (empty($_SESSION['user_id'])) {
             http_response_code(401);
+            return;
+        }
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
             return;
         }
 
@@ -212,6 +233,11 @@ class ChatController
         if (empty($_SESSION['user_id'])) {
             http_response_code(401);
             echo json_encode(['error' => 'Non connecté']);
+            return;
+        }
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
             return;
         }
 
@@ -238,6 +264,11 @@ class ChatController
         if (empty($_SESSION['user_id'])) {
             http_response_code(401);
             echo json_encode(['error' => 'Non connecté']);
+            return;
+        }
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
             return;
         }
 
@@ -311,9 +342,44 @@ class ChatController
             http_response_code(401);
             return;
         }
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
+            return;
+        }
+
+        $convId = (string)($params['id'] ?? '');
+        $userId = (int)$_SESSION['user_id'];
         $db = Database::getInstance();
+
+        // Nettoyage des fichiers uploadés liés à cette conversation
+        $attStmt = $db->prepare("SELECT a.storage_path FROM attachments a INNER JOIN messages m ON a.message_id = m.id WHERE m.conversation_id = ? AND a.user_id = ?");
+        $attStmt->execute([$convId, $userId]);
+        foreach ($attStmt->fetchAll() as $row) {
+            if (!empty($row['storage_path']) && is_file($row['storage_path'])) {
+                @unlink($row['storage_path']);
+            }
+        }
+
+        // Nettoyage des médias générés (images/vidéos) référencés dans cette conversation
+        $root = dirname(__DIR__, 2);
+        $msgStmt = $db->prepare("SELECT content FROM messages WHERE conversation_id = ? AND role = 'assistant'");
+        $msgStmt->execute([$convId]);
+        foreach ($msgStmt->fetchAll() as $row) {
+            if (preg_match_all('#/(?:api/media|generated)/((?:img|vid|zimg)_[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4))#i', (string)$row['content'], $matches)) {
+                foreach ($matches[1] as $fname) {
+                    $safe = basename($fname);
+                    foreach ([$root . '/storage/generated/' . $safe, $root . '/public/generated/' . $safe] as $p) {
+                        if (is_file($p)) {
+                            @unlink($p);
+                        }
+                    }
+                }
+            }
+        }
+
         $stmt = $db->prepare("DELETE FROM conversations WHERE id = ? AND user_id = ?");
-        $stmt->execute([$params['id'] ?? '', (int)$_SESSION['user_id']]);
+        $stmt->execute([$convId, $userId]);
         echo json_encode(['success' => true]);
     }
 
@@ -325,14 +391,21 @@ class ChatController
             return;
         }
 
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            header('Content-Type: application/json');
+            echo json_encode(['error' => 'Session expirée (CSRF invalide). Rechargez la page.']);
+            return;
+        }
+
         $userId = (int)$_SESSION['user_id'];
         session_write_close();
 
         $user = User::findById($userId);
-        if (!$user || (int)$user['credits_balance'] <= 0) {
-            http_response_code(402);
+        if (!$user || (int)$user['is_active'] !== 1) {
+            http_response_code(403);
             header('Content-Type: application/json');
-            echo json_encode(['error' => 'Votre quota de crédits IA est épuisé pour ce mois. Contactez votre administrateur.']);
+            echo json_encode(['error' => 'Compte inactif ou introuvable.']);
             return;
         }
 
@@ -358,6 +431,15 @@ class ChatController
 
         if (!$model || ($model['min_role'] === 'admin' && $user['role'] !== 'admin')) {
             $model = $db->query("SELECT * FROM ai_models WHERE is_enabled = 1 AND min_role = 'user' ORDER BY is_default DESC LIMIT 1")->fetch();
+        }
+
+        // Les modèles locaux gratuits (coût 0 €) restent accessibles même si le quota payant est à 0
+        $isPaidModel = ((int)($model['cost_input_per_1m'] ?? 0) > 0 || (int)($model['cost_output_per_1m'] ?? 0) > 0);
+        if ($isPaidModel && (int)$user['credits_balance'] <= 0) {
+            http_response_code(402);
+            header('Content-Type: application/json');
+            echo json_encode(['error' => 'Votre quota de crédits IA est épuisé pour ce mois. Contactez votre administrateur.']);
+            return;
         }
 
         $isNewConv = false;
@@ -409,7 +491,7 @@ class ChatController
             ob_end_flush();
         }
         ob_implicit_flush(true);
-        ignore_user_abort(true);
+        ignore_user_abort(false);
 
         header('Content-Type: text/event-stream');
         header('Cache-Control: no-cache, no-transform');
@@ -492,6 +574,9 @@ class ChatController
                 'ai_created_at'    => $aiMsgCreatedAt
             ]);
         } catch (Throwable $e) {
+            if (connection_aborted()) {
+                return;
+            }
             error_log('[Stream Error] ' . $e->getMessage());
             $this->sendSseEvent('error', ['message' => $e->getMessage()]);
         }

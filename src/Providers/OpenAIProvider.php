@@ -207,10 +207,16 @@ class OpenAIProvider implements LLMProviderInterface
             CURLOPT_TIMEOUT          => $this->isLocal ? 0 : 300,
             CURLOPT_NOPROGRESS       => false,
             CURLOPT_PROGRESSFUNCTION => static function () use ($sendKeepalive): int {
+                if (connection_aborted()) {
+                    return 1;
+                }
                 $sendKeepalive();
                 return 0;
             },
             CURLOPT_WRITEFUNCTION    => function ($ch, $chunk) use (&$buffer, &$rawErrorBody, &$inputTokens, &$outputTokens, &$lastBeat, &$reasoningNotified, $onChunk, $onStatus, $sendKeepalive) {
+                if (connection_aborted()) {
+                    return 0;
+                }
                 $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 if ($httpCode >= 400) {
                     $rawErrorBody .= $chunk;
