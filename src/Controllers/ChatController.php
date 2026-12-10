@@ -559,17 +559,43 @@ class ChatController
         $insMsg->execute([$conversationId, $prompt, $model['id'], $userMsgCreatedAt]);
         $userMessageId = (int)$db->lastInsertId();
 
+        $effectiveAttachmentIds = [];
         if (!empty($attachmentIds)) {
-            $placeholders = implode(',', array_fill(0, count($attachmentIds), '?'));
-            $updAtt = $db->prepare("UPDATE attachments SET message_id = ? WHERE user_id = ? AND id IN (" . $placeholders . ")");
-            $updAtt->execute(array_merge([$userMessageId, $userId], $attachmentIds));
+            $selAtt = $db->prepare("SELECT * FROM attachments WHERE id = ? AND user_id = ? LIMIT 1");
+            $updAtt = $db->prepare("UPDATE attachments SET message_id = ? WHERE id = ? AND user_id = ?");
+            $insAtt = $db->prepare("INSERT INTO attachments (id, user_id, message_id, original_name, storage_path, mime_type, file_size, extracted_text) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+            foreach ($attachmentIds as $attId) {
+                $selAtt->execute([$attId, $userId]);
+                $attRow = $selAtt->fetch();
+                if (!$attRow) {
+                    continue;
+                }
+                if (empty($attRow['message_id'])) {
+                    $updAtt->execute([$userMessageId, $attId, $userId]);
+                    $effectiveAttachmentIds[] = $attId;
+                } else {
+                    // Pièce jointe réutilisée / régénérée : on clone la référence BDD sans dupliquer le fichier
+                    $cloneId = User::generateUuid();
+                    $insAtt->execute([
+                        $cloneId,
+                        $userId,
+                        $userMessageId,
+                        $attRow['original_name'],
+                        $attRow['storage_path'],
+                        $attRow['mime_type'],
+                        (int)$attRow['file_size'],
+                        $attRow['extracted_text'],
+                    ]);
+                    $effectiveAttachmentIds[] = $cloneId;
+                }
+            }
         }
 
         $histStmt = $db->prepare("SELECT role, content FROM (SELECT id, role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 20) sub ORDER BY id ASC");
         $histStmt->execute([$conversationId]);
         $history = $histStmt->fetchAll();
 
-        $preparedAttachments = FileProcessorService::prepareAttachmentsForLLM($userId, $attachmentIds);
+        $preparedAttachments = FileProcessorService::prepareAttachmentsForLLM($userId, $effectiveAttachmentIds);
         $systemPrompt = MemoryService::buildSystemPrompt($userId, (bool)$user['auto_memory_enabled'], $customPrompt, $prompt);
 
         @set_time_limit(0);

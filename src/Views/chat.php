@@ -1330,6 +1330,7 @@ $hljsHref = $theme === 'light'
             const card = document.createElement('div');
             card.className = 'exchange-card p-3 shadow-sm';
             card.dataset.userPrompt = userPrompt || '';
+            card.dataset.attachments = JSON.stringify(attachments || []);
 
             let attBadges = '';
             attachments.forEach(a => {
@@ -2125,10 +2126,33 @@ $hljsHref = $theme === 'light'
             setTimeout(() => btn.innerHTML = `<i class="bi bi-copy me-1"></i>${escapeHtml(I18N.card_copy)}`, 1600);
         }
 
+        function restoreCardAttachments(card) {
+            if (!card || !card.dataset.attachments) return [];
+            try {
+                const list = JSON.parse(card.dataset.attachments);
+                if (!Array.isArray(list) || list.length === 0) return [];
+                list.forEach(a => {
+                    if (a && a.id && !pendingAttachments.some(p => p.id === a.id)) {
+                        pendingAttachments.push({
+                            id: a.id,
+                            original_name: a.original_name || 'fichier',
+                            mime_type: a.mime_type || '',
+                            file_size: a.file_size || 0
+                        });
+                    }
+                });
+                renderPendingAttachments();
+                return list;
+            } catch (e) {
+                return [];
+            }
+        }
+
         function reuseUserPrompt(btn) {
             const card = btn.closest('.exchange-card');
             const text = card?.dataset.userPrompt || card?.querySelector('.user-prompt-text')?.innerText.trim() || '';
-            if (!text) return;
+            const restored = restoreCardAttachments(card);
+            if (!text && restored.length === 0) return;
             tx.value = text;
             tx.focus();
             tx.dispatchEvent(new Event('input'));
@@ -2138,7 +2162,8 @@ $hljsHref = $theme === 'light'
             if (isStreaming) return;
             const card = btn.closest('.exchange-card');
             const text = card?.dataset.userPrompt || card?.querySelector('.user-prompt-text')?.innerText.trim() || '';
-            if (!text) return;
+            const restored = restoreCardAttachments(card);
+            if (!text && restored.length === 0) return;
             tx.value = text;
             tx.dispatchEvent(new Event('input'));
             sendMessage();
