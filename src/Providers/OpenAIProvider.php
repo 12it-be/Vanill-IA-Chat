@@ -32,11 +32,11 @@ class OpenAIProvider implements LLMProviderInterface
         $candidates = array_values(array_filter(array_map('trim', explode(',', $raw))));
         $chosen = $candidates[0];
 
-        if (count($candidates) > 1) {
+        if ($this->isLocal) {
             $found = false;
+            $loadingBase = null;
             foreach ($candidates as $base) {
-                $healthUrl = rtrim($base, '/');
-                $healthUrl = preg_replace('#/v1(/chat/completions)?$#', '', $healthUrl) . '/health';
+                $healthUrl = preg_replace('#/v1(/chat/completions)?$#', '', rtrim($base, '/')) . '/health';
                 $probe = curl_init($healthUrl);
                 curl_setopt_array($probe, [
                     CURLOPT_RETURNTRANSFER => true,
@@ -46,15 +46,46 @@ class OpenAIProvider implements LLMProviderInterface
                 $ok = curl_exec($probe);
                 $code = (int)curl_getinfo($probe, CURLINFO_HTTP_CODE);
                 curl_close($probe);
-                if ($ok !== false && $code >= 200 && $code < 500) {
+                if ($ok !== false && $code === 200) {
                     $chosen = $base;
                     $found = true;
                     break;
                 }
+                if ($ok !== false && $code === 503) {
+                    $loadingBase = $base;
+                }
+            }
+
+            // Si le modèle est déjà en cours de chargement (HTTP 503), on patiente jusqu'à 60s qu'il soit prêt
+            if (!$found && $loadingBase !== null) {
+                $chosen = $loadingBase;
+                $hUrl = preg_replace('#/v1(/chat/completions)?$#', '', rtrim($loadingBase, '/')) . '/health';
+                for ($w = 0; $w < 30; $w++) {
+                    if (connection_aborted()) {
+                        break;
+                    }
+                    if ($onStatus) {
+                        $onStatus('Chargement du modèle local en VRAM…');
+                    } else {
+                        echo ": keepalive\n\n";
+                        if (ob_get_level() > 0) { @ob_flush(); }
+                        flush();
+                    }
+                    sleep(2);
+                    $p = curl_init($hUrl);
+                    curl_setopt_array($p, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 1, CURLOPT_TIMEOUT => 2]);
+                    $ok = curl_exec($p);
+                    $c  = (int)curl_getinfo($p, CURLINFO_HTTP_CODE);
+                    curl_close($p);
+                    if ($ok !== false && $c === 200) {
+                        $found = true;
+                        break;
+                    }
+                }
             }
 
             // Si le LLM local a été mis en pause par le serveur d'images local, on le réveille automatiquement
-            if (!$found && $this->isLocal) {
+            if (!$found) {
                 $imgRaw = trim((string)Env::get('LOCAL_IMAGE_BASE_URL', ''));
                 $imgKey = trim((string)Env::get('LOCAL_IMAGE_API_KEY', Env::get('LOCAL_LLM_API_KEY', '')));
                 if ($imgRaw !== '') {
@@ -74,7 +105,10 @@ class OpenAIProvider implements LLMProviderInterface
                         $uRes = curl_exec($uCh);
                         curl_close($uCh);
                         if ($uRes !== false) {
-                            for ($w = 0; $w < 12; $w++) {
+                            for ($w = 0; $w < 30; $w++) {
+                                if (connection_aborted()) {
+                                    break 2;
+                                }
                                 if ($onStatus) {
                                     $onStatus('Chargement du modèle local en VRAM…');
                                 } else {
@@ -197,71 +231,91 @@ class OpenAIProvider implements LLMProviderInterface
         }
 
         $reasoningNotified = false;
-        $ch = curl_init($endpoint);
-        curl_setopt_array($ch, [
-            CURLOPT_POST             => true,
-            CURLOPT_HTTPHEADER       => $headers,
-            CURLOPT_POSTFIELDS       => json_encode($payload),
-            CURLOPT_RETURNTRANSFER   => false,
-            CURLOPT_CONNECTTIMEOUT   => $this->isLocal ? 5 : 15,
-            CURLOPT_TIMEOUT          => $this->isLocal ? 0 : 300,
-            CURLOPT_NOPROGRESS       => false,
-            CURLOPT_PROGRESSFUNCTION => static function () use ($sendKeepalive): int {
-                if (connection_aborted()) {
-                    return 1;
-                }
-                $sendKeepalive();
-                return 0;
-            },
-            CURLOPT_WRITEFUNCTION    => function ($ch, $chunk) use (&$buffer, &$rawErrorBody, &$inputTokens, &$outputTokens, &$lastBeat, &$reasoningNotified, $onChunk, $onStatus, $sendKeepalive) {
-                if (connection_aborted()) {
+        $maxAttempts = $this->isLocal ? 30 : 1;
+        $httpCode = 0;
+        $curlErr  = '';
+
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            $buffer       = '';
+            $rawErrorBody = '';
+            $ch = curl_init($endpoint);
+            curl_setopt_array($ch, [
+                CURLOPT_POST             => true,
+                CURLOPT_HTTPHEADER       => $headers,
+                CURLOPT_POSTFIELDS       => json_encode($payload),
+                CURLOPT_RETURNTRANSFER   => false,
+                CURLOPT_CONNECTTIMEOUT   => $this->isLocal ? 5 : 15,
+                CURLOPT_TIMEOUT          => $this->isLocal ? 0 : 300,
+                CURLOPT_NOPROGRESS       => false,
+                CURLOPT_PROGRESSFUNCTION => static function () use ($sendKeepalive): int {
+                    if (connection_aborted()) {
+                        return 1;
+                    }
+                    $sendKeepalive();
                     return 0;
-                }
-                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                if ($httpCode >= 400) {
-                    $rawErrorBody .= $chunk;
-                    return strlen($chunk);
-                }
+                },
+                CURLOPT_WRITEFUNCTION    => function ($ch, $chunk) use (&$buffer, &$rawErrorBody, &$inputTokens, &$outputTokens, &$lastBeat, &$reasoningNotified, $onChunk, $onStatus, $sendKeepalive) {
+                    if (connection_aborted()) {
+                        return 0;
+                    }
+                    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                    if ($code >= 400) {
+                        $rawErrorBody .= $chunk;
+                        return strlen($chunk);
+                    }
 
-                $buffer .= $chunk;
-                while (($pos = strpos($buffer, "\n")) !== false) {
-                    $line = trim(substr($buffer, 0, $pos));
-                    $buffer = substr($buffer, $pos + 1);
+                    $buffer .= $chunk;
+                    while (($pos = strpos($buffer, "\n")) !== false) {
+                        $line = trim(substr($buffer, 0, $pos));
+                        $buffer = substr($buffer, $pos + 1);
 
-                    if (str_starts_with($line, 'data: ')) {
-                        $jsonStr = substr($line, 6);
-                        if ($jsonStr === '[DONE]') {
-                            continue;
-                        }
-                        $data = json_decode($jsonStr, true);
-                        if (!is_array($data)) {
-                            continue;
-                        }
-                        $delta = $data['choices'][0]['delta']['content'] ?? '';
-                        if ($delta !== '') {
-                            $lastBeat = time();
-                            $onChunk($delta);
-                        } else {
-                            if (!$reasoningNotified && !empty($data['choices'][0]['delta']['reasoning_content']) && $onStatus) {
-                                $reasoningNotified = true;
-                                $onStatus('Réflexion du modèle en cours…');
+                        if (str_starts_with($line, 'data: ')) {
+                            $jsonStr = substr($line, 6);
+                            if ($jsonStr === '[DONE]') {
+                                continue;
                             }
-                            $sendKeepalive();
-                        }
-                        if (!empty($data['usage'])) {
-                            $inputTokens  = (int)($data['usage']['prompt_tokens'] ?? 0);
-                            $outputTokens = (int)($data['usage']['completion_tokens'] ?? 0);
+                            $data = json_decode($jsonStr, true);
+                            if (!is_array($data)) {
+                                continue;
+                            }
+                            $delta = $data['choices'][0]['delta']['content'] ?? '';
+                            if ($delta !== '') {
+                                $lastBeat = time();
+                                $onChunk($delta);
+                            } else {
+                                if (!$reasoningNotified && !empty($data['choices'][0]['delta']['reasoning_content']) && $onStatus) {
+                                    $reasoningNotified = true;
+                                    $onStatus('Réflexion du modèle en cours…');
+                                }
+                                $sendKeepalive();
+                            }
+                            if (!empty($data['usage'])) {
+                                $inputTokens  = (int)($data['usage']['prompt_tokens'] ?? 0);
+                                $outputTokens = (int)($data['usage']['completion_tokens'] ?? 0);
+                            }
                         }
                     }
+                    return strlen($chunk);
                 }
-                return strlen($chunk);
-            }
-        ]);
+            ]);
 
-        curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $curlErr  = curl_error($ch);
-        curl_close($ch);
+            curl_exec($ch);
+            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $curlErr  = curl_error($ch);
+            curl_close($ch);
+
+            // Si llama-server renvoie 503 (Loading model), patienter 2s et réessayer automatiquement
+            if ($this->isLocal && $httpCode === 503 && $attempt < $maxAttempts && !connection_aborted()) {
+                if ($onStatus) {
+                    $onStatus('Chargement du modèle local en VRAM…');
+                } else {
+                    $sendKeepalive();
+                }
+                sleep(2);
+                continue;
+            }
+            break;
+        }
 
         if ($curlErr || $httpCode >= 400) {
             $apiMsg = $curlErr;
