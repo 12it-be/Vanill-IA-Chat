@@ -615,6 +615,9 @@ class ChatController
         header('Cache-Control: no-cache, no-transform');
         header('Connection: keep-alive');
         header('X-Accel-Buffering: no');
+        // Padding initial 2 Ko pour forcer le flush immédiat des buffers proxy/Apache/Nginx
+        echo ":" . str_repeat(" ", 2048) . "\n\n";
+        flush();
 
         $this->sendSseEvent('meta', [
             'conversation_id' => $conversationId,
