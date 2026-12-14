@@ -14,6 +14,7 @@ class FileProcessorService
     private const ALLOWED_MIMES = [
         'image/jpeg', 'image/png', 'image/webp',
         'application/pdf',
+        'application/zip', 'application/x-zip-compressed',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'text/plain', 'text/csv', 'text/markdown', 'application/json',
@@ -35,7 +36,7 @@ class FileProcessorService
         finfo_close($finfo);
 
         $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        $textExtensions = ['txt', 'csv', 'md', 'json', 'php', 'js', 'ts', 'html', 'css', 'sql', 'log', 'xml', 'yml', 'yaml', 'ini', 'sh', 'ps1'];
+        $textExtensions = ['txt', 'csv', 'md', 'json', 'php', 'js', 'jsx', 'ts', 'tsx', 'vue', 'svelte', 'html', 'htm', 'css', 'scss', 'sql', 'log', 'xml', 'yml', 'yaml', 'ini', 'sh', 'ps1', 'py', 'env', 'htaccess', 'zip'];
 
         if (!in_array($mime, self::ALLOWED_MIMES, true) && !in_array($ext, $textExtensions, true)) {
             throw new RuntimeException("Type de fichier non supporté ({$mime}).");
@@ -136,12 +137,124 @@ class FileProcessorService
             }
         }
 
-        $textExtensions = ['txt', 'csv', 'md', 'json', 'php', 'js', 'ts', 'html', 'css', 'sql', 'log', 'xml', 'yml', 'yaml', 'ini', 'sh', 'ps1'];
+        if ($ext === 'zip' || $mime === 'application/zip' || $mime === 'application/x-zip-compressed') {
+            return self::extractZipProject($filePath);
+        }
+
+        $textExtensions = ['txt', 'csv', 'md', 'json', 'php', 'js', 'jsx', 'ts', 'tsx', 'vue', 'svelte', 'html', 'htm', 'css', 'scss', 'sql', 'log', 'xml', 'yml', 'yaml', 'ini', 'sh', 'ps1', 'py', 'htaccess'];
         if (str_starts_with($mime, 'text/') || in_array($ext, $textExtensions, true)) {
             $content = file_get_contents($filePath);
-            return mb_substr($content, 0, 150000);
+            return mb_substr($content, 0, 180000);
         }
 
         return null;
+    }
+
+    private static function extractZipProject(string $filePath): ?string
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($filePath) !== true) {
+            return null;
+        }
+
+        $allowedCodeExts = [
+            'php', 'phtml', 'html', 'htm', 'css', 'scss', 'sass', 'less',
+            'js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx', 'vue', 'svelte', 'astro',
+            'json', 'sql', 'xml', 'yml', 'yaml', 'toml', 'ini', 'md', 'txt',
+            'py', 'sh', 'ps1', 'bat', 'dockerfile', 'htaccess', 'conf', 'svg'
+        ];
+        $ignoredDirs = [
+            'node_modules/', 'vendor/', '.git/', 'dist/', 'build/', '.next/', '.nuxt/',
+            '__pycache__/', '.venv/', 'venv/', '.idea/', '.vscode/', 'storage/generated/',
+            'storage/uploads/', 'cache/', '.cache/', 'coverage/'
+        ];
+
+        $treeLines = [];
+        $fileBlocks = [];
+        $totalChars = 0;
+        $maxTotalChars = 190000;
+        $maxSingleFile = 60000;
+        $skippedBinary = 0;
+        $truncatedFiles = 0;
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $stat = $zip->statIndex($i);
+            if (!$stat) {
+                continue;
+            }
+            $name = str_replace('\\', '/', (string)$stat['name']);
+            if (str_ends_with($name, '/') || str_contains($name, '..')) {
+                continue;
+            }
+
+            $lowerName = strtolower($name);
+            $skipDir = false;
+            foreach ($ignoredDirs as $dir) {
+                if (str_starts_with($lowerName, $dir) || str_contains($lowerName, '/' . $dir)) {
+                    $skipDir = true;
+                    break;
+                }
+            }
+            if ($skipDir) {
+                continue;
+            }
+
+            $base = strtolower(basename($name));
+            // Ne jamais extraire les fichiers .env sensibles par sécurité
+            if ($base === '.env' || str_starts_with($base, '.env.')) {
+                $treeLines[] = $name . ' [ignoré: secret .env]';
+                continue;
+            }
+            if ($base === 'package-lock.json' || $base === 'composer.lock' || $base === 'yarn.lock' || $base === 'pnpm-lock.yaml') {
+                $treeLines[] = $name . ' [ignoré: lockfile]';
+                continue;
+            }
+
+            $fExt = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+            $isAllowed = in_array($fExt, $allowedCodeExts, true) || in_array($base, ['dockerfile', 'makefile', '.htaccess', 'readme'], true);
+            if (!$isAllowed) {
+                $skippedBinary++;
+                continue;
+            }
+
+            $treeLines[] = $name;
+
+            if ($totalChars >= $maxTotalChars) {
+                $truncatedFiles++;
+                continue;
+            }
+
+            $raw = $zip->getFromIndex($i);
+            if ($raw === false || str_contains($raw, "\0")) {
+                $skippedBinary++;
+                continue;
+            }
+
+            $len = strlen($raw);
+            if ($len > $maxSingleFile) {
+                $raw = mb_substr($raw, 0, $maxSingleFile) . "\n/* ... fichier tronqué (" . round($len / 1024, 1) . " Ko) ... */";
+            }
+
+            $block = "\n=== FICHIER : {$name} ===\n" . $raw . "\n";
+            $fileBlocks[] = $block;
+            $totalChars += strlen($block);
+        }
+
+        $zip->close();
+
+        if (empty($treeLines)) {
+            return "Archive ZIP vide ou ne contenant aucun fichier source texte lisible.";
+        }
+
+        $header = "=== ARBRE DU PROJET ZIP (" . count($treeLines) . " fichiers sources";
+        if ($skippedBinary > 0) {
+            $header .= ", {$skippedBinary} binaires/médias ignorés";
+        }
+        if ($truncatedFiles > 0) {
+            $header .= ", {$truncatedFiles} fichiers non inclus par limite de taille";
+        }
+        $header .= ") ===\n" . implode("\n", array_slice($treeLines, 0, 200)) . "\n";
+
+        return $header . implode('', $fileBlocks);
     }
 }
