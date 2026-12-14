@@ -318,11 +318,19 @@ SQL;
             if ($modelCount === 0) {
                 $pdo->exec(<<<'SQL'
                 INSERT INTO ai_models (provider, model_identifier, display_name, min_role, is_enabled, is_default, cost_input_per_1m, cost_output_per_1m) VALUES
-                    ('google_ai', 'gemini-2.5-flash', 'Gemini 2.5 Flash (AI Studio)', 'user', 1, 1, 150000, 600000),
-                    ('google_ai', 'gemini-2.0-flash', 'Gemini 2.0 Flash (AI Studio)', 'user', 1, 0, 100000, 400000),
-                    ('google_ai', 'gemini-2.5-pro', 'Gemini 2.5 Pro (AI Studio)', 'admin', 1, 0, 1250000, 10000000),
-                    ('anthropic', 'claude-3-7-sonnet-latest', 'Claude 3.7 Sonnet', 'admin', 1, 0, 3000000, 15000000),
-                    ('openai', 'gpt-4o', 'ChatGPT (GPT-4o)', 'user', 1, 0, 2500000, 10000000),
+                    ('google_ai', 'gemini-4-hydrogen', 'Gemini 4 Hydrogen (API)', 'user', 1, 1, 1500000, 7500000),
+                    ('google_ai', 'gemini-4-neon', 'Gemini 4 Neon (API)', 'user', 1, 0, 3000000, 15000000),
+                    ('google_ai', 'gemini-4-carbon', 'Gemini 4 Carbon (API)', 'admin', 1, 0, 4000000, 20000000),
+                    ('google_ai', 'gemini-3.8-flash', 'Gemini 3.8 Flash (API)', 'user', 1, 0, 750000, 3750000),
+                    ('google_ai', 'gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite (API)', 'user', 1, 0, 300000, 2500000),
+                    ('openai', 'gpt-6.3-astra', 'GPT-6.3 Astra (OpenAI)', 'admin', 1, 0, 8000000, 40000000),
+                    ('openai', 'gpt-6.2-astra', 'GPT-6.2 Astra (OpenAI)', 'admin', 1, 0, 8000000, 40000000),
+                    ('openai', 'gpt-6.2-sol', 'GPT-6.2 Sol (OpenAI)', 'user', 1, 0, 2000000, 10000000),
+                    ('openai', 'gpt-6-luna', 'GPT-6 Luna (OpenAI)', 'user', 1, 0, 100000, 500000),
+                    ('anthropic', 'claude-fable-5-2', 'Claude Fable 5.2 (Anthropic)', 'admin', 1, 0, 8000000, 40000000),
+                    ('anthropic', 'claude-opus-5-5', 'Claude Opus 5.5 (Anthropic)', 'admin', 1, 0, 4000000, 20000000),
+                    ('anthropic', 'claude-sonnet-5-5', 'Claude Sonnet 5.5 (Anthropic)', 'user', 1, 0, 2000000, 10000000),
+                    ('anthropic', 'claude-haiku-5-5', 'Claude Haiku 5.5 (Anthropic)', 'user', 1, 0, 100000, 500000),
                     ('local', 'local-model', 'Modèle Local (OpenAI-compatible)', 'user', 0, 0, 0, 0),
                     ('local_image', 'z-image-turbo', 'Z-Image-Turbo (Images Local)', 'user', 0, 0, 0, 0),
                     ('local_video', 'wan2.2-ti2v-5b', 'Wan 2.2 5B (Vidéo Local)', 'user', 0, 0, 0, 0)

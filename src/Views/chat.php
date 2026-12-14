@@ -685,6 +685,11 @@ $hljsHref = $theme === 'light'
             </button>
         </div>
         </div>
+        <?php if (!empty($gdprNotice)): ?>
+            <div class="text-center text-body-secondary mt-1" style="font-size: 0.7rem;">
+                <i class="bi bi-shield-check text-success me-1"></i><?= htmlspecialchars($gdprNotice) ?>
+            </div>
+        <?php endif; ?>
     </footer>
 
     <!-- MODALE PERSONNALISATION UI 2030 -->

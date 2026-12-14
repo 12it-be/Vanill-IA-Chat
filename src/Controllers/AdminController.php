@@ -64,6 +64,24 @@ class AdminController
         $knowledgeDocs = $db->query("SELECT id, title, original_name, CHAR_LENGTH(content_text) as char_len, is_active, created_at FROM knowledge_docs ORDER BY id DESC")->fetchAll();
         $globalPrompt = (string)$db->query("SELECT setting_value FROM app_settings WHERE setting_key = 'global_system_prompt' LIMIT 1")->fetchColumn();
 
+        // Paramètres RGPD / DPA & statut des clés BYOK centralisées
+        $allSettings = [];
+        foreach ($db->query("SELECT setting_key, setting_value FROM app_settings")->fetchAll() as $sRow) {
+            $allSettings[$sRow['setting_key']] = (string)($sRow['setting_value'] ?? '');
+        }
+        $gdprSettings = [
+            'retention_days' => (int)($allSettings['gdpr_retention_days'] ?? 0),
+            'anonymize_ip'   => ($allSettings['gdpr_anonymize_ip'] ?? '0') === '1',
+            'dpo_contact'    => $allSettings['gdpr_dpo_contact'] ?? '',
+            'dpa_ref'        => $allSettings['gdpr_dpa_ref'] ?? '',
+            'notice_text'    => $allSettings['gdpr_notice_text'] ?? '',
+        ];
+        $byokStatus = [
+            'google_ai' => !empty($allSettings['byok_key_google_ai']),
+            'openai'    => !empty($allSettings['byok_key_openai']),
+            'anthropic' => !empty($allSettings['byok_key_anthropic']),
+        ];
+
         $stats = $db->query("
             SELECT 
                 COUNT(DISTINCT user_id) as active_users,
@@ -258,6 +276,39 @@ class AdminController
             return;
         }
 
+        if ($action === 'sync_catalog_2026') {
+            $catalog = [
+                // Google Gemini 2026
+                ['google_ai', 'gemini-4-hydrogen', 'Gemini 4 Hydrogen (API)', 'user', 1500000, 7500000],
+                ['google_ai', 'gemini-4-neon', 'Gemini 4 Neon (API)', 'user', 3000000, 15000000],
+                ['google_ai', 'gemini-4-carbon', 'Gemini 4 Carbon (API)', 'admin', 4000000, 20000000],
+                ['google_ai', 'gemini-3.8-flash', 'Gemini 3.8 Flash (API)', 'user', 750000, 3750000],
+                ['google_ai', 'gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite (API)', 'user', 300000, 2500000],
+                // OpenAI GPT-6 2026
+                ['openai', 'gpt-6.3-astra', 'GPT-6.3 Astra (OpenAI)', 'admin', 8000000, 40000000],
+                ['openai', 'gpt-6.2-astra', 'GPT-6.2 Astra (OpenAI)', 'admin', 8000000, 40000000],
+                ['openai', 'gpt-6.2-sol', 'GPT-6.2 Sol (OpenAI)', 'user', 2000000, 10000000],
+                ['openai', 'gpt-6-luna', 'GPT-6 Luna (OpenAI)', 'user', 100000, 500000],
+                // Anthropic Claude 5 2026
+                ['anthropic', 'claude-fable-5-2', 'Claude Fable 5.2 (Anthropic)', 'admin', 8000000, 40000000],
+                ['anthropic', 'claude-opus-5-5', 'Claude Opus 5.5 (Anthropic)', 'admin', 4000000, 20000000],
+                ['anthropic', 'claude-sonnet-5-5', 'Claude Sonnet 5.5 (Anthropic)', 'user', 2000000, 10000000],
+                ['anthropic', 'claude-haiku-5-5', 'Claude Haiku 5.5 (Anthropic)', 'user', 100000, 500000],
+            ];
+            $chk = $db->prepare("SELECT id FROM ai_models WHERE provider = ? AND model_identifier = ? LIMIT 1");
+            $ins = $db->prepare("INSERT INTO ai_models (provider, model_identifier, display_name, min_role, is_enabled, is_default, cost_input_per_1m, cost_output_per_1m) VALUES (?, ?, ?, ?, 0, 0, ?, ?)");
+            $added = 0;
+            foreach ($catalog as $m) {
+                $chk->execute([$m[0], $m[1]]);
+                if (!$chk->fetch()) {
+                    $ins->execute([$m[0], $m[1], $m[2], $m[3], $m[4], $m[5]]);
+                    $added++;
+                }
+            }
+            echo json_encode(['success' => true, 'added' => $added]);
+            return;
+        }
+
         $allowedProviders = ['google_ai', 'vertex_gemini', 'anthropic', 'openai', 'local', 'local_image', 'local_video'];
 
         if ($action === 'create') {
@@ -347,6 +398,121 @@ class AdminController
         $stmt->execute([$globalPrompt]);
 
         echo json_encode(['success' => true]);
+    }
+
+    public function updateGdprByok(): void
+    {
+        $this->requireAdmin();
+        header('Content-Type: application/json');
+        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+
+        if (!Security::validateCsrf($input['csrf_token'] ?? null)) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
+            return;
+        }
+
+        $db = Database::getInstance();
+        $upsert = $db->prepare("INSERT INTO app_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)");
+
+        // 1. Paramètres RGPD / DPA
+        $retention = max(0, min(3650, (int)($input['retention_days'] ?? 0)));
+        $anonIp    = !empty($input['anonymize_ip']) ? '1' : '0';
+        $dpo       = mb_substr(trim((string)($input['dpo_contact'] ?? '')), 0, 200);
+        $dpaRef    = mb_substr(trim((string)($input['dpa_ref'] ?? '')), 0, 200);
+        $notice    = mb_substr(trim((string)($input['notice_text'] ?? '')), 0, 500);
+
+        $upsert->execute(['gdpr_retention_days', (string)$retention]);
+        $upsert->execute(['gdpr_anonymize_ip', $anonIp]);
+        $upsert->execute(['gdpr_dpo_contact', $dpo]);
+        $upsert->execute(['gdpr_dpa_ref', $dpaRef]);
+        $upsert->execute(['gdpr_notice_text', $notice]);
+
+        // 2. Clés API BYOK chiffrées AES-256-GCM par fournisseur
+        foreach (['google_ai', 'openai', 'anthropic'] as $prov) {
+            $clearField = 'clear_byok_' . $prov;
+            $keyField   = 'byok_' . $prov;
+            if (!empty($input[$clearField])) {
+                $db->prepare("DELETE FROM app_settings WHERE setting_key = ?")->execute(['byok_key_' . $prov]);
+            } elseif (isset($input[$keyField]) && trim((string)$input[$keyField]) !== '') {
+                $enc = Security::encrypt(trim((string)$input[$keyField]));
+                $upsert->execute(['byok_key_' . $prov, $enc]);
+            }
+        }
+
+        echo json_encode(['success' => true]);
+    }
+
+    public function purgeExpiredData(): void
+    {
+        $this->requireAdmin();
+        header('Content-Type: application/json');
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
+            return;
+        }
+
+        $db = Database::getInstance();
+        $days = (int)$db->query("SELECT setting_value FROM app_settings WHERE setting_key = 'gdpr_retention_days' LIMIT 1")->fetchColumn();
+        if ($days <= 0) {
+            echo json_encode(['success' => true, 'deleted_conversations' => 0, 'message' => 'Rétention illimitée configurée (0 jour).']);
+            return;
+        }
+
+        $stmt = $db->prepare("DELETE FROM conversations WHERE updated_at < DATE_SUB(NOW(), INTERVAL ? DAY)");
+        $stmt->execute([$days]);
+        $deleted = $stmt->rowCount();
+
+        echo json_encode(['success' => true, 'deleted_conversations' => $deleted]);
+    }
+
+    public function exportGdprReport(): void
+    {
+        $this->requireAdmin();
+        $db = Database::getInstance();
+
+        $settings = [];
+        foreach ($db->query("SELECT setting_key, setting_value FROM app_settings")->fetchAll() as $row) {
+            $settings[$row['setting_key']] = (string)($row['setting_value'] ?? '');
+        }
+        $models = $db->query("SELECT display_name, provider, model_identifier, is_enabled FROM ai_models WHERE is_enabled = 1 ORDER BY provider, display_name")->fetchAll();
+
+        $retention = (int)($settings['gdpr_retention_days'] ?? 0);
+        $anonIp    = ($settings['gdpr_anonymize_ip'] ?? '0') === '1' ? 'Activée (masquage dernier octet IPv4)' : 'Désactivée';
+        $dpo       = ($settings['gdpr_dpo_contact'] ?? '') ?: 'Non renseigné';
+        $dpaRef    = ($settings['gdpr_dpa_ref'] ?? '') ?: 'Non renseignée';
+
+        $md  = "# Registre RGPD / DPA — Vanill-IA Chat\n";
+        $md .= "*Généré le " . date('d/m/Y à H:i') . "*\n\n";
+        $md .= "## 1. Gouvernance & Mesures Techniques\n";
+        $md .= "- **Contact DPO / Responsable de traitement** : {$dpo}\n";
+        $md .= "- **Référence DPA / Registre** : {$dpaRef}\n";
+        $md .= "- **Rétention des conversations** : " . ($retention > 0 ? "{$retention} jours" : "Illimitée (manuelle)") . "\n";
+        $md .= "- **Anonymisation des IP dans les logs** : {$anonIp}\n";
+        $md .= "- **Chiffrement des clés API (BYOK)** : AES-256-GCM en base de données\n";
+        $md .= "- **Protection CSRF & Sessions** : Cookies HttpOnly / SameSite=Lax + jetons CSRF par session\n";
+        $md .= "- **Extraction ZIP projets** : Exclusion automatique des fichiers `.env`, `.git/`, `vendor/`, `node_modules/`\n\n";
+
+        $md .= "## 2. Modèles Actifs & Sous-traitants (DPA)\n";
+        $md .= "| Modèle | Fournisseur | Identifiant | Statut Souveraineté / DPA |\n";
+        $md .= "|---|---|---|---|\n";
+        foreach ($models as $m) {
+            $sov = match ($m['provider']) {
+                'local', 'local_image', 'local_video' => '100 % Local / On-Premise (aucun transfert tiers)',
+                'vertex_gemini'                       => 'Google Cloud Vertex AI UE (DPA GCP, Zero Training)',
+                'openai'                              => 'OpenAI API BYOK (Zero Training par défaut, DPA OpenAI)',
+                'anthropic'                           => 'Anthropic API BYOK (Zero Training par défaut, DPA Anthropic)',
+                'google_ai'                           => 'Google AI Studio BYOK (vérifier facturation payante pour Zero Training)',
+                default                               => 'Externe',
+            };
+            $md .= "| {$m['display_name']} | {$m['provider']} | `{$m['model_identifier']}` | {$sov} |\n";
+        }
+
+        header('Content-Type: text/markdown; charset=utf-8');
+        header('Content-Disposition: attachment; filename="vanillia-rgpd-dpa-' . date('Y-m-d') . '.md"');
+        echo $md;
+        exit;
     }
 
     public function uploadKnowledge(): void

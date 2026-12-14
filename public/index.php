@@ -92,6 +92,9 @@ $router->post('/api/admin/user', [\VanillIA\Controllers\AdminController::class, 
 $router->get('/api/admin/users/{id}/usage', [\VanillIA\Controllers\AdminController::class, 'userUsageDetails']);
 $router->post('/api/admin/model', [\VanillIA\Controllers\AdminController::class, 'updateModel']);
 $router->post('/api/admin/settings', [\VanillIA\Controllers\AdminController::class, 'updateSettings']);
+$router->post('/api/admin/gdpr', [\VanillIA\Controllers\AdminController::class, 'updateGdprByok']);
+$router->post('/api/admin/gdpr/purge', [\VanillIA\Controllers\AdminController::class, 'purgeExpiredData']);
+$router->get('/api/admin/gdpr/export', [\VanillIA\Controllers\AdminController::class, 'exportGdprReport']);
 $router->post('/api/admin/knowledge', [\VanillIA\Controllers\AdminController::class, 'uploadKnowledge']);
 $router->post('/api/admin/knowledge/{id}/delete', [\VanillIA\Controllers\AdminController::class, 'deleteKnowledge']);
 $router->get('/api/admin/logs/export', [\VanillIA\Controllers\AdminController::class, 'exportLogsCsv']);

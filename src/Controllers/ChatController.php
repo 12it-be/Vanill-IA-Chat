@@ -70,6 +70,8 @@ class ChatController
             }
         }
 
+        $gdprNotice = trim((string)$db->query("SELECT setting_value FROM app_settings WHERE setting_key = 'gdpr_notice_text' LIMIT 1")->fetchColumn());
+
         $csrfToken = Security::generateCsrf();
         require __DIR__ . '/../Views/chat.php';
     }
@@ -693,8 +695,22 @@ class ChatController
             $updUser = $db->prepare("UPDATE users SET credits_balance = GREATEST(0, credits_balance - ?) WHERE id = ?");
             $updUser->execute([$totalCreditsBilled, $userId]);
 
+            $ipAddr = $_SERVER['REMOTE_ADDR'] ?? null;
+            if ($ipAddr) {
+                $anonSetting = $db->query("SELECT setting_value FROM app_settings WHERE setting_key = 'gdpr_anonymize_ip' LIMIT 1")->fetchColumn();
+                if ($anonSetting === '1') {
+                    if (filter_var($ipAddr, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                        $parts = explode('.', $ipAddr);
+                        $parts[3] = '0';
+                        $ipAddr = implode('.', $parts);
+                    } elseif (filter_var($ipAddr, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+                        $ipAddr = preg_replace('/:[^:]+:[^:]+$/', ':0:0', $ipAddr);
+                    }
+                }
+            }
+
             $logStmt = $db->prepare("INSERT INTO usage_logs (user_id, model_id, conversation_id, tokens_input, tokens_output, provider_cost_raw, client_credits_billed, ip_address) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-            $logStmt->execute([$userId, $model['id'], $conversationId, $inTokens, $outTokens, $totalCreditsBilled, $totalCreditsBilled, $_SERVER['REMOTE_ADDR'] ?? null]);
+            $logStmt->execute([$userId, $model['id'], $conversationId, $inTokens, $outTokens, $totalCreditsBilled, $totalCreditsBilled, $ipAddr]);
 
             $updatedUser = User::findById($userId);
 
@@ -722,6 +738,20 @@ class ChatController
             $decrypted = Security::decrypt($model['config_json']);
             if ($decrypted) {
                 $config = json_decode($decrypted, true) ?? [];
+            }
+        }
+
+        // Fallback BYOK centralisé (chiffré AES-256-GCM dans app_settings) si aucune clé spécifique au modèle
+        if (empty($config['api_key']) && in_array($model['provider'], ['google_ai', 'openai', 'anthropic'], true)) {
+            $db = Database::getInstance();
+            $stmt = $db->prepare("SELECT setting_value FROM app_settings WHERE setting_key = ? LIMIT 1");
+            $stmt->execute(['byok_key_' . $model['provider']]);
+            $encByok = $stmt->fetchColumn();
+            if (!empty($encByok)) {
+                $decByok = Security::decrypt((string)$encByok);
+                if ($decByok) {
+                    $config['api_key'] = trim($decByok);
+                }
             }
         }
 

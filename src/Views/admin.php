@@ -234,9 +234,14 @@ $theme = $theme ?? I18n::getTheme();
                     <h6 class="fw-bold mb-0"><i class="bi bi-cpu text-info me-2"></i><?= htmlspecialchars(I18n::t('admin_models_title')) ?></h6>
                     <small class="text-body-secondary"><?= htmlspecialchars(I18n::t('admin_models_sub')) ?></small>
                 </div>
-                <button class="btn btn-sm btn-info fw-semibold" data-bs-toggle="modal" data-bs-target="#newModelModal">
-                    <i class="bi bi-plus-circle me-1"></i> <?= htmlspecialchars(I18n::t('admin_models_add')) ?>
-                </button>
+                <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-sm btn-outline-primary fw-semibold" onclick="syncCatalog2026(this)" title="Ajouter les derniers modèles 2026 (GPT-6.3/6.2, Claude 5.5/Fable 5.2, Gemini 4 Hydrogen/Neon/Carbon) sans écraser les modèles locaux">
+                        <i class="bi bi-cloud-download me-1"></i> Catalogue API 2026
+                    </button>
+                    <button class="btn btn-sm btn-info fw-semibold" data-bs-toggle="modal" data-bs-target="#newModelModal">
+                        <i class="bi bi-plus-circle me-1"></i> <?= htmlspecialchars(I18n::t('admin_models_add')) ?>
+                    </button>
+                </div>
             </div>
             <div class="table-responsive">
                 <table class="table align-middle small mb-0">
@@ -294,7 +299,129 @@ $theme = $theme ?? I18n::getTheme();
             </div>
         </div>
 
-        <!-- 4. System Prompt Global & Base de Connaissances RAG -->
+        <!-- 4. Conformité RGPD / DPA & Menu BYOK (Clés API Chiffrées) -->
+        <div class="admin-card p-4 mb-4 shadow-sm">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0"><i class="bi bi-shield-lock text-success me-2"></i>Conformité RGPD / DPA &amp; Menu BYOK (Bring Your Own Key)</h6>
+                    <small class="text-body-secondary">Clés API centralisées chiffrées AES-256-GCM par fournisseur, souveraineté des données, rétention et registre DPA.</small>
+                </div>
+                <a href="<?= htmlspecialchars(\VanillIA\Core\Router::url('/api/admin/gdpr/export')) ?>" class="btn btn-sm btn-outline-success fw-semibold">
+                    <i class="bi bi-file-earmark-text me-1"></i> Exporter Registre RGPD / DPA (.md)
+                </a>
+            </div>
+
+            <div class="row g-4">
+                <!-- Colonne Gauche : Menu BYOK centralisé -->
+                <div class="col-lg-6">
+                    <div class="p-3 rounded bg-body-tertiary border border-secondary border-opacity-25 h-100">
+                        <h6 class="fw-bold small mb-2"><i class="bi bi-key text-primary me-1"></i>Clés API BYOK par fournisseur (chiffrées AES-256-GCM)</h6>
+                        <p class="text-body-secondary mb-3" style="font-size: 0.78rem;">Une seule clé par fournisseur alimente automatiquement tous ses modèles (priorité : clé spécifique du modèle → clé BYOK ci-dessous → <code>.env</code>).</p>
+
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="small fw-semibold">Google AI Studio (Gemini 4 / 3.8)</label>
+                                <span class="badge <?= !empty($byokStatus['google_ai']) ? 'bg-success bg-opacity-25 text-success' : 'bg-secondary bg-opacity-25 text-body-secondary' ?>"><?= !empty($byokStatus['google_ai']) ? 'Clé BYOK enregistrée' : 'Non définie (.env)' ?></span>
+                            </div>
+                            <div class="input-group input-group-sm">
+                                <input type="password" id="byokGoogle" class="form-control bg-body" placeholder="<?= !empty($byokStatus['google_ai']) ? '•••••••• (laisser vide pour conserver)' : 'AIzaSy...' ?>">
+                                <?php if (!empty($byokStatus['google_ai'])): ?>
+                                    <button type="button" class="btn btn-outline-danger" onclick="clearByokKey('google_ai')" title="Révoquer la clé BYOK"><i class="bi bi-trash3"></i></button>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="small fw-semibold">OpenAI (GPT-6.3 / 6.2 / Luna)</label>
+                                <span class="badge <?= !empty($byokStatus['openai']) ? 'bg-success bg-opacity-25 text-success' : 'bg-secondary bg-opacity-25 text-body-secondary' ?>"><?= !empty($byokStatus['openai']) ? 'Clé BYOK enregistrée' : 'Non définie (.env)' ?></span>
+                            </div>
+                            <div class="input-group input-group-sm">
+                                <input type="password" id="byokOpenai" class="form-control bg-body" placeholder="<?= !empty($byokStatus['openai']) ? '•••••••• (laisser vide pour conserver)' : 'sk-proj-...' ?>">
+                                <?php if (!empty($byokStatus['openai'])): ?>
+                                    <button type="button" class="btn btn-outline-danger" onclick="clearByokKey('openai')" title="Révoquer la clé BYOK"><i class="bi bi-trash3"></i></button>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="small fw-semibold">Anthropic (Claude Fable 5.2 / 5.5)</label>
+                                <span class="badge <?= !empty($byokStatus['anthropic']) ? 'bg-success bg-opacity-25 text-success' : 'bg-secondary bg-opacity-25 text-body-secondary' ?>"><?= !empty($byokStatus['anthropic']) ? 'Clé BYOK enregistrée' : 'Non définie (.env)' ?></span>
+                            </div>
+                            <div class="input-group input-group-sm">
+                                <input type="password" id="byokAnthropic" class="form-control bg-body" placeholder="<?= !empty($byokStatus['anthropic']) ? '•••••••• (laisser vide pour conserver)' : 'sk-ant-...' ?>">
+                                <?php if (!empty($byokStatus['anthropic'])): ?>
+                                    <button type="button" class="btn btn-outline-danger" onclick="clearByokKey('anthropic')" title="Révoquer la clé BYOK"><i class="bi bi-trash3"></i></button>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="border-top border-secondary border-opacity-25 pt-2" style="font-size: 0.76rem;">
+                            <div class="fw-semibold mb-1">Matrice Souveraineté &amp; DPA :</div>
+                            <div class="text-body-secondary">🟢 <strong>Local (RTX / On-Premise)</strong> : 100 % souverain, zéro transfert externe, aucun DPA tiers.</div>
+                            <div class="text-body-secondary">🟢 <strong>GCP Vertex AI (europe-west1)</strong> : hébergement UE, DPA Google Cloud, Zero Training.</div>
+                            <div class="text-body-secondary">🟡 <strong>API Commerciales BYOK (OpenAI / Anthropic / Google Pay-as-you-go)</strong> : Zero Training par défaut, DPA fournisseur recommandé.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Colonne Droite : Gouvernance RGPD / DPA -->
+                <div class="col-lg-6">
+                    <div class="p-3 rounded bg-body-tertiary border border-secondary border-opacity-25 h-100 d-flex flex-column justify-content-between gap-2">
+                        <div class="d-flex flex-column gap-2">
+                            <h6 class="fw-bold small mb-1"><i class="bi bi-clipboard2-check text-info me-1"></i>Gouvernance RGPD / DPA</h6>
+
+                            <div class="row g-2">
+                                <div class="col-sm-6">
+                                    <label class="small text-body-secondary mb-1">Rétention des conversations</label>
+                                    <select id="gdprRetention" class="form-select form-select-sm bg-body">
+                                        <option value="0" <?= (int)($gdprSettings['retention_days'] ?? 0) === 0 ? 'selected' : '' ?>>Illimitée (manuelle)</option>
+                                        <option value="30" <?= (int)($gdprSettings['retention_days'] ?? 0) === 30 ? 'selected' : '' ?>>30 jours</option>
+                                        <option value="90" <?= (int)($gdprSettings['retention_days'] ?? 0) === 90 ? 'selected' : '' ?>>90 jours (recommandé RGPD)</option>
+                                        <option value="180" <?= (int)($gdprSettings['retention_days'] ?? 0) === 180 ? 'selected' : '' ?>>180 jours</option>
+                                        <option value="365" <?= (int)($gdprSettings['retention_days'] ?? 0) === 365 ? 'selected' : '' ?>>365 jours</option>
+                                    </select>
+                                </div>
+                                <div class="col-sm-6 d-flex align-items-end">
+                                    <div class="form-check form-switch mb-1">
+                                        <input class="form-check-input" type="checkbox" id="gdprAnonIp" <?= !empty($gdprSettings['anonymize_ip']) ? 'checked' : '' ?>>
+                                        <label class="form-check-label small" for="gdprAnonIp">Anonymiser les IP (logs)</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row g-2">
+                                <div class="col-sm-6">
+                                    <label class="small text-body-secondary mb-1">Contact DPO / Responsable</label>
+                                    <input type="text" id="gdprDpo" class="form-control form-control-sm bg-body" value="<?= htmlspecialchars($gdprSettings['dpo_contact'] ?? '') ?>" placeholder="dpo@entreprise.be">
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="small text-body-secondary mb-1">Référence DPA / Registre</label>
+                                    <input type="text" id="gdprDpaRef" class="form-control form-control-sm bg-body" value="<?= htmlspecialchars($gdprSettings['dpa_ref'] ?? '') ?>" placeholder="DPA-2026-001">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="small text-body-secondary mb-1">Bandeau d'avertissement RGPD dans le chat (optionnel)</label>
+                                <input type="text" id="gdprNotice" class="form-control form-control-sm bg-body" value="<?= htmlspecialchars($gdprSettings['notice_text'] ?? '') ?>" placeholder="Ex: Utilisez les modèles locaux pour les données confidentielles.">
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top border-secondary border-opacity-25">
+                            <button type="button" class="btn btn-sm btn-outline-warning" onclick="purgeExpiredConversations(this)">
+                                <i class="bi bi-eraser me-1"></i>Purger les chats expirés
+                            </button>
+                            <button type="button" class="btn btn-sm btn-success fw-semibold" onclick="saveGdprByok(this)">
+                                <i class="bi bi-check2-circle me-1"></i>Enregistrer RGPD &amp; BYOK
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. System Prompt Global & Base de Connaissances RAG -->
         <div class="row g-4">
             <div class="col-lg-6">
                 <div class="admin-card p-4 h-100 d-flex flex-column shadow-sm">
@@ -742,6 +869,75 @@ $theme = $theme ?? I18n::getTheme();
             if (!confirm(I18N.admin_confirm_delete_model)) return;
             const res = await fetch(`${BASE_URL}/api/admin/model`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ csrf_token: csrfToken, action: 'delete', model_id: modelId }) });
             if (res.ok) location.reload();
+        }
+
+        async function syncCatalog2026(btn) {
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Sync…';
+            try {
+                const res = await fetch(`${BASE_URL}/api/admin/model`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ csrf_token: csrfToken, action: 'sync_catalog_2026' })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Erreur sync');
+                alert(`${data.added} nouveau(x) modèle(s) 2026 ajouté(s) (désactivés par défaut — active ceux dont tu as la clé BYOK).`);
+                location.reload();
+            } catch (e) {
+                alert(e.message);
+                btn.innerHTML = orig;
+                btn.disabled = false;
+            }
+        }
+
+        async function saveGdprByok(btn) {
+            const orig = btn.innerHTML;
+            const payload = {
+                csrf_token: csrfToken,
+                retention_days: document.getElementById('gdprRetention').value,
+                anonymize_ip: document.getElementById('gdprAnonIp').checked ? 1 : 0,
+                dpo_contact: document.getElementById('gdprDpo').value,
+                dpa_ref: document.getElementById('gdprDpaRef').value,
+                notice_text: document.getElementById('gdprNotice').value,
+                byok_google_ai: document.getElementById('byokGoogle').value,
+                byok_openai: document.getElementById('byokOpenai').value,
+                byok_anthropic: document.getElementById('byokAnthropic').value
+            };
+            const res = await fetch(`${BASE_URL}/api/admin/gdpr`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Enregistré !';
+                setTimeout(() => location.reload(), 700);
+            } else {
+                btn.innerHTML = orig;
+                alert('Erreur lors de la sauvegarde RGPD / BYOK.');
+            }
+        }
+
+        async function clearByokKey(provider) {
+            if (!confirm('Révoquer cette clé BYOK enregistrée ?')) return;
+            const payload = { csrf_token: csrfToken };
+            payload['clear_byok_' + provider] = 1;
+            const res = await fetch(`${BASE_URL}/api/admin/gdpr`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) location.reload();
+        }
+
+        async function purgeExpiredConversations(btn) {
+            if (!confirm('Supprimer définitivement toutes les conversations dépassant la durée de rétention configurée ?')) return;
+            const res = await fetch(`${BASE_URL}/api/admin/gdpr/purge`, { method: 'POST' });
+            const data = await res.json();
+            if (res.ok) {
+                alert(data.message || `${data.deleted_conversations} conversation(s) expirée(s) purgée(s).`);
+            }
         }
 
         async function saveGlobalPrompt(btn) {
