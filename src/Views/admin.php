@@ -284,7 +284,7 @@ $theme = $theme ?? I18n::getTheme();
                             </td>
                             <td><input type="number" step="0.05" class="form-control form-control-sm bg-body-tertiary m-in" style="width: 85px;" value="<?= round($m['cost_input_per_1m'] / 1000000, 2) ?>"></td>
                             <td><input type="number" step="0.05" class="form-control form-control-sm bg-body-tertiary m-out" style="width: 85px;" value="<?= round($m['cost_output_per_1m'] / 1000000, 2) ?>"></td>
-                            <td><input type="text" class="form-control form-control-sm bg-body-tertiary m-url" placeholder="http://127.0.0.1:8080"></td>
+                            <td><input type="text" class="form-control form-control-sm bg-body-tertiary m-url" value="<?= htmlspecialchars($m['base_url_display'] ?? '') ?>" placeholder="<?= in_array($m['provider'], ['local', 'local_image', 'local_video'], true) ? 'http://127.0.0.1:8080' : '—' ?>"></td>
                             <td><input type="password" class="form-control form-control-sm bg-body-tertiary m-key" placeholder="<?= htmlspecialchars(!empty($m['config_json']) ? I18n::t('admin_key_saved') : I18n::t('admin_key_env')) ?>"></td>
                             <td class="text-center"><input type="radio" name="default_model" class="form-check-input m-default" <?= $m['is_default'] ? 'checked' : '' ?>></td>
                             <td class="text-center"><input type="checkbox" class="form-check-input m-enabled" <?= $m['is_enabled'] ? 'checked' : '' ?>></td>
@@ -874,7 +874,6 @@ $theme = $theme ?? I18n::getTheme();
             if (res.ok) {
                 btn.innerHTML = 'OK';
                 row.querySelector('.m-key').value = '';
-                row.querySelector('.m-url').value = '';
                 setTimeout(() => btn.innerHTML = '<i class="bi bi-check-lg"></i>', 1500);
             }
         }

@@ -61,6 +61,15 @@ class AdminController
         ")->fetchAll();
 
         $models = $db->query("SELECT * FROM ai_models ORDER BY is_default DESC, id ASC")->fetchAll();
+        foreach ($models as &$m) {
+            $m['base_url_display'] = '';
+            if (!empty($m['config_json'])) {
+                $dec = Security::decrypt((string)$m['config_json']);
+                $cfg = is_string($dec) ? (json_decode($dec, true) ?: []) : [];
+                $m['base_url_display'] = (string)($cfg['base_url'] ?? '');
+            }
+        }
+        unset($m);
         $knowledgeDocs = $db->query("SELECT id, title, original_name, CHAR_LENGTH(content_text) as char_len, is_active, created_at FROM knowledge_docs ORDER BY id DESC")->fetchAll();
         $globalPrompt = (string)$db->query("SELECT setting_value FROM app_settings WHERE setting_key = 'global_system_prompt' LIMIT 1")->fetchColumn();
 
