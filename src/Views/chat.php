@@ -1282,6 +1282,25 @@ $hljsHref = $theme === 'light'
                 sendMessage();
             }
         });
+        tx.addEventListener('paste', function(e) {
+            const items = e.clipboardData?.items;
+            if (!items || !items.length) return;
+            const pastedFiles = [];
+            for (const item of items) {
+                if (item.kind === 'file' && item.type.startsWith('image/')) {
+                    const blob = item.getAsFile();
+                    if (blob) {
+                        const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+                        const named = new File([blob], `capture_${Date.now()}.${ext}`, { type: blob.type });
+                        pastedFiles.push(named);
+                    }
+                }
+            }
+            if (pastedFiles.length > 0) {
+                e.preventDefault();
+                handleFileSelect(pastedFiles);
+            }
+        });
 
         window.addEventListener('dragover', e => e.preventDefault());
         window.addEventListener('drop', e => {
@@ -2308,12 +2327,24 @@ $hljsHref = $theme === 'light'
             return opt ? (opt.dataset.provider || '') : '';
         }
 
+        function isSelectedModelLocal() {
+            const p = getSelectedModelProvider();
+            return p === 'local' || p === 'local_image' || p === 'local_video';
+        }
+
         function onModelSelectionChanged() {
             const provider = getSelectedModelProvider();
             const studioBar = document.getElementById('mediaStudioBar');
             const sizeSel = document.getElementById('studioSizeSel');
             const framesWrap = document.getElementById('studioFramesWrap');
             const webBtn = document.getElementById('webSearchBtn');
+            const gpuPill = document.getElementById('gpuStatusPill');
+            const gpuMob = document.getElementById('gpuMenuBtnMobile');
+
+            const localSelected = isSelectedModelLocal();
+            if (gpuPill) gpuPill.classList.toggle('d-none', !localSelected);
+            if (gpuMob) gpuMob.classList.toggle('d-none', !localSelected);
+            if (localSelected) refreshGpuStatus(false);
 
             if (provider === 'local_image' || provider === 'local_video') {
                 studioBar?.classList.remove('d-none');
@@ -2686,13 +2717,15 @@ $hljsHref = $theme === 'light'
 
                 const pill = document.getElementById('gpuStatusPill');
                 const mobBtn = document.getElementById('gpuMenuBtnMobile');
-                if (!data.configured) {
+                const showGpu = !!data.configured && isSelectedModelLocal();
+                if (!showGpu) {
                     pill?.classList.add('d-none');
                     mobBtn?.classList.add('d-none');
-                    return;
+                    if (!data.configured) return;
+                } else {
+                    pill?.classList.remove('d-none');
+                    mobBtn?.classList.remove('d-none');
                 }
-                pill?.classList.remove('d-none');
-                mobBtn?.classList.remove('d-none');
 
                 const dot = document.getElementById('gpuDot');
                 const pillText = document.getElementById('gpuPillText');
