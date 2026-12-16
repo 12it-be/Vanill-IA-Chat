@@ -267,7 +267,9 @@ $theme = $theme ?? I18n::getTheme();
                             <td>
                                 <select class="form-select form-select-sm bg-body-tertiary m-provider">
                                     <option value="google_ai" <?= $m['provider'] === 'google_ai' ? 'selected' : '' ?>>Google AI Studio</option>
-                                    <option value="vertex_gemini" <?= $m['provider'] === 'vertex_gemini' ? 'selected' : '' ?>>GCP Vertex AI</option>
+                                    <option value="vertex_gemini" <?= $m['provider'] === 'vertex_gemini' ? 'selected' : '' ?>>GCP Vertex AI (Gemini)</option>
+                                    <option value="vertex_anthropic" <?= $m['provider'] === 'vertex_anthropic' ? 'selected' : '' ?>>GCP Vertex AI (Claude)</option>
+                                    <option value="vertex_mistral" <?= $m['provider'] === 'vertex_mistral' ? 'selected' : '' ?>>GCP Vertex AI (Mistral UE)</option>
                                     <option value="anthropic" <?= $m['provider'] === 'anthropic' ? 'selected' : '' ?>>Anthropic</option>
                                     <option value="openai" <?= $m['provider'] === 'openai' ? 'selected' : '' ?>>OpenAI</option>
                                     <option value="local" <?= $m['provider'] === 'local' ? 'selected' : '' ?>><?= htmlspecialchars(I18n::t('admin_provider_local')) ?></option>
@@ -612,7 +614,9 @@ $theme = $theme ?? I18n::getTheme();
                             <label class="small text-body-secondary"><?= htmlspecialchars(I18n::t('admin_nm_provider')) ?></label>
                             <select id="nmProvider" class="form-select form-select-sm bg-body-tertiary">
                                 <option value="google_ai">Google AI Studio (API Key)</option>
-                                <option value="vertex_gemini">Google Cloud Vertex AI</option>
+                                <option value="vertex_gemini">Google Cloud Vertex AI (Gemini)</option>
+                                <option value="vertex_anthropic">Google Cloud Vertex AI (Claude)</option>
+                                <option value="vertex_mistral">Google Cloud Vertex AI (Mistral UE)</option>
                                 <option value="anthropic">Anthropic (Claude)</option>
                                 <option value="openai">OpenAI (ChatGPT)</option>
                                 <option value="local">Local (llama-server / Ollama / vLLM)</option>

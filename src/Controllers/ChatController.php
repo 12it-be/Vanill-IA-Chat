@@ -14,7 +14,9 @@ use VanillIA\Providers\LLMProviderInterface;
 use VanillIA\Providers\LocalImageProvider;
 use VanillIA\Providers\LocalVideoProvider;
 use VanillIA\Providers\OpenAIProvider;
+use VanillIA\Providers\VertexAnthropicProvider;
 use VanillIA\Providers\VertexGeminiProvider;
+use VanillIA\Providers\VertexMistralProvider;
 use VanillIA\Services\FileProcessorService;
 use VanillIA\Services\MemoryService;
 use VanillIA\Services\WebSearchService;
@@ -777,7 +779,7 @@ class ChatController
         }
 
         // Fallback BYOK centralisé (chiffré AES-256-GCM dans app_settings) si aucune clé spécifique au modèle
-        if ($model['provider'] === 'vertex_gemini') {
+        if (in_array($model['provider'], ['vertex_gemini', 'vertex_anthropic', 'vertex_mistral'], true)) {
             $db = Database::getInstance();
             $vRows = $db->query("SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN ('byok_key_vertex_sa', 'gdpr_vertex_region')")->fetchAll(\PDO::FETCH_KEY_PAIR) ?: [];
             if (!empty($vRows['byok_key_vertex_sa'])) {
@@ -804,6 +806,8 @@ class ChatController
 
         return match ($model['provider']) {
             'vertex_gemini', 'google_ai' => new VertexGeminiProvider($model['model_identifier'], $config, $model['provider']),
+            'vertex_anthropic'           => new VertexAnthropicProvider($model['model_identifier'], $config),
+            'vertex_mistral'             => new VertexMistralProvider($model['model_identifier'], $config),
             'anthropic'                  => new AnthropicProvider($model['model_identifier'], $config),
             'openai'                     => new OpenAIProvider($model['model_identifier'], $config, false),
             'local'                      => new OpenAIProvider($model['model_identifier'], $config, true),

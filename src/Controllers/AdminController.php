@@ -322,7 +322,13 @@ class AdminController
             return;
         }
 
-        $allowedProviders = ['google_ai', 'vertex_gemini', 'anthropic', 'openai', 'local', 'local_image', 'local_video'];
+        $allowedProviders = ['google_ai', 'vertex_gemini', 'vertex_anthropic', 'vertex_mistral', 'anthropic', 'openai', 'local', 'local_image', 'local_video'];
+        try {
+            $colType = (string)$db->query("SHOW COLUMNS FROM ai_models LIKE 'provider'")->fetchColumn(1);
+            if (stripos($colType, 'enum') !== false) {
+                $db->exec("ALTER TABLE ai_models MODIFY COLUMN provider VARCHAR(32) NOT NULL DEFAULT 'google_ai'");
+            }
+        } catch (\Throwable $e) {}
 
         if ($action === 'create') {
             $provider   = in_array($input['provider'] ?? '', $allowedProviders, true) ? $input['provider'] : 'google_ai';
@@ -519,7 +525,7 @@ class AdminController
         foreach ($models as $m) {
             $sov = match ($m['provider']) {
                 'local', 'local_image', 'local_video' => '100 % Local / On-Premise (aucun transfert tiers)',
-                'vertex_gemini'                       => 'Google Cloud Vertex AI UE (DPA GCP, Zero Training)',
+                'vertex_gemini', 'vertex_anthropic', 'vertex_mistral' => 'Google Cloud Vertex AI UE (DPA GCP, Zero Training)',
                 'openai'                              => 'OpenAI API BYOK (Zero Training par défaut, DPA OpenAI)',
                 'anthropic'                           => 'Anthropic API BYOK (Zero Training par défaut, DPA Anthropic)',
                 'google_ai'                           => 'Google AI Studio BYOK (vérifier facturation payante pour Zero Training)',
