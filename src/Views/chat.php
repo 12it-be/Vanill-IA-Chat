@@ -634,6 +634,11 @@ $hljsHref = $theme === 'light'
                                 <i class="bi bi-pencil small"></i>
                             </button>
                             <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
+                                    onclick="exportConversationJson('<?= htmlspecialchars($conv['id']) ?>', event)"
+                                    title="<?= htmlspecialchars(I18n::t('chat_export_json_title')) ?>">
+                                <i class="bi bi-download small"></i>
+                            </button>
+                            <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
                                     onclick="deleteConversation('<?= htmlspecialchars($conv['id']) ?>', event)"
                                     title="<?= htmlspecialchars(I18n::t('chat_delete')) ?>">
                                 <i class="bi bi-trash3 small"></i>
@@ -1546,7 +1551,7 @@ $hljsHref = $theme === 'light'
                 <div class="d-flex align-items-center gap-1 flex-shrink-0 conv-actions">
                     <button class="btn btn-sm btn-link p-0 px-1 ${folderBtnCls}"
                             onclick="assignConversationFolder('${escapeHtml(id)}', event)"
-                            title="Classer dans un dossier">
+                            title="${escapeHtml(I18N.chat_folder_assign_title)}">
                         <i class="bi bi-folder2 small"></i>
                     </button>
                     <button class="btn btn-sm btn-link p-0 px-1 ${pinBtnCls} conv-pin-btn"
@@ -1558,6 +1563,11 @@ $hljsHref = $theme === 'light'
                             onclick="startRenameConversation('${escapeHtml(id)}', event)"
                             title="${escapeHtml(I18N.chat_rename)}">
                         <i class="bi bi-pencil small"></i>
+                    </button>
+                    <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
+                            onclick="exportConversationJson('${escapeHtml(id)}', event)"
+                            title="${escapeHtml(I18N.chat_export_json_title)}">
+                        <i class="bi bi-download small"></i>
                     </button>
                     <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
                             onclick="deleteConversation('${escapeHtml(id)}', event)"
@@ -1969,6 +1979,57 @@ $hljsHref = $theme === 'light'
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ system_prompt: currentConversationSystemPrompt })
                 });
+            }
+        }
+
+        async function exportConversationJson(convId, event) {
+            if (event) event.stopPropagation();
+            try {
+                const res = await fetch(`${BASE_URL}/api/conversations/${convId}`);
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Export error');
+
+                const conv = data.conversation || {};
+                const title = conv.title || 'conversation';
+                const payload = {
+                    format: 'vanill-ia-chat-export-v1',
+                    exported_at: new Date().toISOString(),
+                    conversation: {
+                        id: conv.id || convId,
+                        title: title,
+                        folder: conv.folder || null,
+                        system_prompt: conv.custom_system_prompt || null,
+                        context_summary: conv.context_summary || null,
+                        created_at: conv.created_at || null,
+                        updated_at: conv.updated_at || null
+                    },
+                    messages: (data.messages || []).map(m => {
+                        const entry = {
+                            role: m.role,
+                            content: m.content || '',
+                            created_at: m.created_at || null
+                        };
+                        if (m.model_name) entry.model = m.model_name;
+                        if (Array.isArray(m.attachments) && m.attachments.length > 0) {
+                            entry.attachments = m.attachments.map(a => a.name || a.filename || a);
+                        }
+                        return entry;
+                    })
+                };
+
+                const slug = title.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'conversation';
+                const dateTag = new Date().toISOString().slice(0, 10);
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${slug}_${dateTag}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            } catch (e) {
+                alert(e.message || 'Export error');
             }
         }
 

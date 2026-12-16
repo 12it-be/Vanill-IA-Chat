@@ -235,6 +235,7 @@ return [
     'chat_folder_personal' => 'Perso',
     'chat_folder_work' => 'Boulot',
     'chat_folder_assign_title' => 'Classer dans un dossier',
+    'chat_export_json_title' => 'Exporter en JSON (portable vers une autre IA)',
     'chat_folder_prompt' => 'Dossier / Tag (ex: Code, Images, Perso, Boulot — laisse vide pour retirer) :',
 
     // Studio UI 2030

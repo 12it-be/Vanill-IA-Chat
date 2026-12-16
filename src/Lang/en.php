@@ -235,6 +235,7 @@ return [
     'chat_folder_personal' => 'Personal',
     'chat_folder_work' => 'Work',
     'chat_folder_assign_title' => 'Assign to folder',
+    'chat_export_json_title' => 'Export as JSON (portable to another AI)',
     'chat_folder_prompt' => 'Folder / Tag (e.g. Code, Images, Personal, Work — leave empty to clear):',
 
     // Studio UI 2030
