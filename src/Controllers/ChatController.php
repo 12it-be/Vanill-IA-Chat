@@ -806,8 +806,18 @@ class ChatController
             }
         }
 
-        return match ($model['provider']) {
-            'vertex_gemini', 'google_ai' => new VertexGeminiProvider($model['model_identifier'], $config, $model['provider']),
+        $effectiveProvider = (string)$model['provider'];
+        $lowerId = strtolower((string)($model['model_identifier'] ?? ''));
+        if ($effectiveProvider === 'vertex_gemini') {
+            if (str_starts_with($lowerId, 'mistral') || str_starts_with($lowerId, 'codestral')) {
+                $effectiveProvider = 'vertex_mistral';
+            } elseif (str_starts_with($lowerId, 'claude')) {
+                $effectiveProvider = 'vertex_anthropic';
+            }
+        }
+
+        return match ($effectiveProvider) {
+            'vertex_gemini', 'google_ai' => new VertexGeminiProvider($model['model_identifier'], $config, $effectiveProvider),
             'vertex_anthropic'           => new VertexAnthropicProvider($model['model_identifier'], $config),
             'vertex_mistral'             => new VertexMistralProvider($model['model_identifier'], $config),
             'anthropic'                  => new AnthropicProvider($model['model_identifier'], $config),
