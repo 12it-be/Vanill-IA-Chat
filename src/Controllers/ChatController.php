@@ -72,7 +72,9 @@ class ChatController
             }
         }
 
-        $gdprNotice = trim((string)$db->query("SELECT setting_value FROM app_settings WHERE setting_key = 'gdpr_notice_text' LIMIT 1")->fetchColumn());
+        $chatCfg = $db->query("SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN ('gdpr_notice_text', 'ui_show_model_pricing')")->fetchAll(\PDO::FETCH_KEY_PAIR) ?: [];
+        $gdprNotice = trim((string)($chatCfg['gdpr_notice_text'] ?? ''));
+        $showModelPricing = ($chatCfg['ui_show_model_pricing'] ?? '1') === '1';
 
         $csrfToken = Security::generateCsrf();
         require __DIR__ . '/../Views/chat.php';

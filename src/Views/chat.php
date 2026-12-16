@@ -409,11 +409,17 @@ $hljsHref = $theme === 'light'
                     <option value="<?= (int)$m['id'] ?>"
                             data-provider="<?= htmlspecialchars($m['provider']) ?>"
                             data-identifier="<?= htmlspecialchars($m['model_identifier']) ?>"
+                            data-cost-in="<?= round(((float)($m['cost_input_per_1m'] ?? 0)) / 1000000, 2) ?>"
+                            data-cost-out="<?= round(((float)($m['cost_output_per_1m'] ?? 0)) / 1000000, 2) ?>"
                             <?= $m['is_default'] ? 'selected' : '' ?>>
                         ✦ <?= htmlspecialchars($m['display_name']) ?><?= ($m['min_role'] ?? 'user') === 'admin' ? ' [Admin]' : '' ?>
                     </option>
                 <?php endforeach; ?>
             </select>
+
+            <?php if (!empty($showModelPricing)): ?>
+                <span id="modelPriceBadge" class="badge rounded-pill font-monospace d-none d-sm-inline-flex align-items-center flex-shrink-0" style="font-size:0.72rem;" title="<?= htmlspecialchars(I18n::t('chat_price_tooltip')) ?>"></span>
+            <?php endif; ?>
 
             <button class="btn btn-sm btn-outline-primary border-0 flex-shrink-0 px-2" onclick="startNewConversation()" title="<?= htmlspecialchars(I18n::t('chat_new_tooltip')) ?>">
                 <i class="bi bi-plus-lg"></i> <span class="d-none d-sm-inline"><?= htmlspecialchars(I18n::t('chat_new')) ?></span>
@@ -2470,6 +2476,29 @@ $hljsHref = $theme === 'light'
             if (gpuPill) gpuPill.classList.toggle('d-none', !localSelected);
             if (gpuMob) gpuMob.classList.toggle('d-none', !localSelected);
             if (localSelected) refreshGpuStatus(false);
+
+            const priceBadge = document.getElementById('modelPriceBadge');
+            if (priceBadge) {
+                const sel = document.getElementById('modelSelector');
+                const opt = sel?.options[sel.selectedIndex];
+                const cIn  = parseFloat(opt?.dataset?.costIn || '0') || 0;
+                const cOut = parseFloat(opt?.dataset?.costOut || '0') || 0;
+                if (cIn === 0 && cOut === 0) {
+                    priceBadge.className = 'badge rounded-pill font-monospace d-none d-sm-inline-flex align-items-center flex-shrink-0 bg-success bg-opacity-25 text-success border border-success border-opacity-25';
+                    priceBadge.textContent = I18N.chat_price_free || '0 € (Local)';
+                } else {
+                    const isExpensive = cOut >= 20;
+                    const isMid = cOut >= 5 && cOut < 20;
+                    const cls = isExpensive
+                        ? 'bg-danger bg-opacity-25 text-danger border border-danger border-opacity-25'
+                        : (isMid
+                            ? 'bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25'
+                            : 'bg-info bg-opacity-25 text-info border border-info border-opacity-25');
+                    priceBadge.className = `badge rounded-pill font-monospace d-none d-sm-inline-flex align-items-center flex-shrink-0 ${cls}`;
+                    const prefix = isExpensive ? '🔥 ' : '';
+                    priceBadge.textContent = `${prefix}${cIn}€ / ${cOut}€ · 1M`;
+                }
+            }
 
             if (provider === 'local_image' || provider === 'local_video') {
                 studioBar?.classList.remove('d-none');

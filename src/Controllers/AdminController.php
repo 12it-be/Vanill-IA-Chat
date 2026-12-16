@@ -60,6 +60,17 @@ class AdminController
             ORDER BY u.id ASC
         ")->fetchAll();
 
+        // Garantit que ai_models.provider est VARCHAR(32) (et non un ancien ENUM tronquant vertex_anthropic/vertex_mistral)
+        try {
+            $colRow = $db->query("SHOW COLUMNS FROM ai_models LIKE 'provider'")->fetch(\PDO::FETCH_ASSOC);
+            $colType = strtolower((string)($colRow['Type'] ?? ''));
+            if ($colType !== '' && strpos($colType, 'varchar(32)') === false && strpos($colType, 'varchar(64)') === false) {
+                $db->exec("ALTER TABLE ai_models MODIFY COLUMN provider VARCHAR(32) NOT NULL DEFAULT 'google_ai'");
+            }
+            $db->exec("UPDATE ai_models SET provider = 'vertex_mistral' WHERE (provider = '' OR provider IS NULL) AND (model_identifier LIKE 'mistral%' OR model_identifier LIKE 'codestral%')");
+            $db->exec("UPDATE ai_models SET provider = 'vertex_anthropic' WHERE (provider = '' OR provider IS NULL) AND model_identifier LIKE 'claude%'");
+        } catch (\Throwable $e) {}
+
         $models = $db->query("SELECT * FROM ai_models ORDER BY is_default DESC, id ASC")->fetchAll();
         foreach ($models as &$m) {
             $m['base_url_display'] = '';
@@ -84,6 +95,7 @@ class AdminController
             'dpo_contact'    => $allSettings['gdpr_dpo_contact'] ?? '',
             'dpa_ref'        => $allSettings['gdpr_dpa_ref'] ?? '',
             'notice_text'    => $allSettings['gdpr_notice_text'] ?? '',
+            'show_pricing'   => ($allSettings['ui_show_model_pricing'] ?? '1') === '1',
         ];
         $byokStatus = [
             'google_ai' => !empty($allSettings['byok_key_google_ai']),
@@ -324,8 +336,9 @@ class AdminController
 
         $allowedProviders = ['google_ai', 'vertex_gemini', 'vertex_anthropic', 'vertex_mistral', 'anthropic', 'openai', 'local', 'local_image', 'local_video'];
         try {
-            $colType = (string)$db->query("SHOW COLUMNS FROM ai_models LIKE 'provider'")->fetchColumn(1);
-            if (stripos($colType, 'enum') !== false) {
+            $colRow = $db->query("SHOW COLUMNS FROM ai_models LIKE 'provider'")->fetch(\PDO::FETCH_ASSOC);
+            $colType = strtolower((string)($colRow['Type'] ?? ''));
+            if ($colType !== '' && strpos($colType, 'varchar(32)') === false && strpos($colType, 'varchar(64)') === false) {
                 $db->exec("ALTER TABLE ai_models MODIFY COLUMN provider VARCHAR(32) NOT NULL DEFAULT 'google_ai'");
             }
         } catch (\Throwable $e) {}
@@ -446,6 +459,9 @@ class AdminController
         $upsert->execute(['gdpr_dpo_contact', $dpo]);
         $upsert->execute(['gdpr_dpa_ref', $dpaRef]);
         $upsert->execute(['gdpr_notice_text', $notice]);
+        if (isset($input['show_model_pricing'])) {
+            $upsert->execute(['ui_show_model_pricing', !empty($input['show_model_pricing']) ? '1' : '0']);
+        }
 
         // 2. Clés API BYOK chiffrées AES-256-GCM par fournisseur
         if (isset($input['vertex_region'])) {

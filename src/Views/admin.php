@@ -437,10 +437,14 @@ $theme = $theme ?? I18n::getTheme();
                                         <option value="365" <?= (int)($gdprSettings['retention_days'] ?? 0) === 365 ? 'selected' : '' ?>><?= htmlspecialchars(I18n::t('admin_gdpr_ret_365')) ?></option>
                                     </select>
                                 </div>
-                                <div class="col-sm-6 d-flex align-items-end">
-                                    <div class="form-check form-switch mb-1">
+                                <div class="col-sm-6 d-flex flex-column justify-content-end gap-1">
+                                    <div class="form-check form-switch mb-0">
                                         <input class="form-check-input" type="checkbox" id="gdprAnonIp" <?= !empty($gdprSettings['anonymize_ip']) ? 'checked' : '' ?>>
                                         <label class="form-check-label small" for="gdprAnonIp"><?= htmlspecialchars(I18n::t('admin_gdpr_anon_ip')) ?></label>
+                                    </div>
+                                    <div class="form-check form-switch mb-0">
+                                        <input class="form-check-input" type="checkbox" id="gdprShowPricing" <?= !empty($gdprSettings['show_pricing']) ? 'checked' : '' ?>>
+                                        <label class="form-check-label small" for="gdprShowPricing"><?= htmlspecialchars(I18n::t('admin_gdpr_show_pricing')) ?></label>
                                     </div>
                                 </div>
                             </div>
@@ -953,6 +957,7 @@ $theme = $theme ?? I18n::getTheme();
                 csrf_token: csrfToken,
                 retention_days: document.getElementById('gdprRetention').value,
                 anonymize_ip: document.getElementById('gdprAnonIp').checked ? 1 : 0,
+                show_model_pricing: document.getElementById('gdprShowPricing').checked ? 1 : 0,
                 dpo_contact: document.getElementById('gdprDpo').value,
                 dpa_ref: document.getElementById('gdprDpaRef').value,
                 notice_text: document.getElementById('gdprNotice').value,
