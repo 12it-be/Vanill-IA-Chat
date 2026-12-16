@@ -227,6 +227,113 @@ $theme = $theme ?? I18n::getTheme();
             </div>
         </div>
 
+        <!-- 2b. Suivi FinOps : Coûts par Modèle & par Utilisateur × Modèle (30j) -->
+        <div class="admin-card p-4 mb-4 shadow-sm">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0"><i class="bi bi-pie-chart text-success me-2"></i><?= htmlspecialchars(I18n::t('admin_finops_title')) ?></h6>
+                    <small class="text-body-secondary"><?= htmlspecialchars(I18n::t('admin_finops_sub')) ?></small>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="fw-semibold small text-body-secondary mb-2"><i class="bi bi-cpu me-1 text-info"></i><?= htmlspecialchars(I18n::t('admin_finops_by_model')) ?></div>
+                    <div class="table-responsive" style="max-height: 290px; overflow-y: auto;">
+                        <table class="table table-sm table-hover align-middle small mb-0">
+                            <thead>
+                                <tr class="text-body-secondary">
+                                    <th><?= htmlspecialchars(I18n::t('col_model')) ?></th>
+                                    <th><?= htmlspecialchars(I18n::t('col_requests')) ?></th>
+                                    <th><?= htmlspecialchars(I18n::t('col_tokens_total')) ?></th>
+                                    <th><?= htmlspecialchars(I18n::t('admin_daily_cost')) ?></th>
+                                    <th style="width: 90px;"><?= htmlspecialchars(I18n::t('admin_finops_share')) ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php
+                                $finopsTotalCredits = max(1, array_sum(array_map(fn($r) => (int)$r['credits_spent'], $modelUsageStats ?? [])));
+                                ?>
+                                <?php if (empty($modelUsageStats)): ?>
+                                    <tr><td colspan="5" class="text-center text-body-secondary py-3"><?= htmlspecialchars(I18n::t('admin_finops_empty')) ?></td></tr>
+                                <?php else: ?>
+                                    <?php foreach ($modelUsageStats as $ms):
+                                        $pct = round(((int)$ms['credits_spent'] / $finopsTotalCredits) * 100);
+                                        $eur = ((int)$ms['credits_spent']) / 1000000;
+                                    ?>
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold"><?= htmlspecialchars($ms['model_name']) ?></div>
+                                            <?php if (!empty($ms['provider'])): ?>
+                                                <span class="badge bg-secondary bg-opacity-25 text-body-secondary" style="font-size:0.65rem;"><?= htmlspecialchars($ms['provider']) ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td><?= number_format((int)$ms['requests_count'], 0, ',', ' ') ?></td>
+                                        <td class="text-info"><?= number_format((int)$ms['tokens_total'], 0, ',', ' ') ?></td>
+                                        <td class="fw-semibold <?= $eur == 0 ? 'text-body-secondary' : 'text-success' ?>"><?= number_format($eur, 4, ',', ' ') ?> EUR</td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-1">
+                                                <div class="progress flex-grow-1" style="height: 6px;">
+                                                    <div class="progress-bar <?= $pct >= 50 ? 'bg-warning' : 'bg-info' ?>" style="width: <?= $pct ?>%"></div>
+                                                </div>
+                                                <span class="text-body-secondary font-monospace" style="font-size:0.7rem;"><?= $pct ?>%</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <div class="fw-semibold small text-body-secondary"><i class="bi bi-people me-1 text-primary"></i><?= htmlspecialchars(I18n::t('admin_finops_by_user_model')) ?></div>
+                        <input type="text" id="finopsFilterInput" class="form-control form-control-sm bg-body-tertiary" style="max-width: 210px;" placeholder="<?= htmlspecialchars(I18n::t('admin_finops_filter_placeholder')) ?>" oninput="filterFinopsUserModel(this.value)">
+                    </div>
+                    <div class="table-responsive" style="max-height: 290px; overflow-y: auto;">
+                        <table class="table table-sm table-hover align-middle small mb-0">
+                            <thead>
+                                <tr class="text-body-secondary">
+                                    <th><?= htmlspecialchars(I18n::t('admin_col_user')) ?></th>
+                                    <th><?= htmlspecialchars(I18n::t('col_model')) ?></th>
+                                    <th><?= htmlspecialchars(I18n::t('col_requests')) ?></th>
+                                    <th><?= htmlspecialchars(I18n::t('col_tokens_total')) ?></th>
+                                    <th><?= htmlspecialchars(I18n::t('admin_daily_cost')) ?></th>
+                                </tr>
+                            </thead>
+                            <tbody id="finopsUserModelBody">
+                                <?php if (empty($userModelUsageStats)): ?>
+                                    <tr><td colspan="5" class="text-center text-body-secondary py-3"><?= htmlspecialchars(I18n::t('admin_finops_empty')) ?></td></tr>
+                                <?php else: ?>
+                                    <?php foreach ($userModelUsageStats as $um):
+                                        $eur = ((int)$um['credits_spent']) / 1000000;
+                                    ?>
+                                    <tr class="finops-um-row" data-search="<?= htmlspecialchars(mb_strtolower($um['user_name'] . ' ' . $um['model_name'])) ?>">
+                                        <td class="fw-semibold"><?= htmlspecialchars($um['user_name']) ?></td>
+                                        <td><?= htmlspecialchars($um['model_name']) ?></td>
+                                        <td><?= number_format((int)$um['requests_count'], 0, ',', ' ') ?></td>
+                                        <td class="text-info"><?= number_format((int)$um['tokens_total'], 0, ',', ' ') ?></td>
+                                        <td class="fw-semibold <?= $eur == 0 ? 'text-body-secondary' : 'text-success' ?>"><?= number_format($eur, 4, ',', ' ') ?> EUR</td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            function filterFinopsUserModel(q) {
+                const needle = (q || '').trim().toLowerCase();
+                document.querySelectorAll('#finopsUserModelBody .finops-um-row').forEach(tr => {
+                    const hay = tr.dataset.search || '';
+                    tr.classList.toggle('d-none', needle !== '' && !hay.includes(needle));
+                });
+            }
+        </script>
+
         <!-- 3. Gestion des Modèles IA, RBAC & Clés API -->
         <div class="admin-card p-4 mb-4 shadow-sm">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

@@ -133,6 +133,40 @@ class AdminController
             ORDER BY usage_date DESC
         ")->fetchAll();
 
+        // FinOps : coût par modèle (30 derniers jours)
+        $modelUsageStats = $db->query("
+            SELECT
+                COALESCE(m.display_name, CONCAT('Model #', l.model_id)) as model_name,
+                COALESCE(m.provider, '') as provider,
+                COUNT(*) as requests_count,
+                COALESCE(SUM(l.tokens_input), 0) as tokens_in,
+                COALESCE(SUM(l.tokens_output), 0) as tokens_out,
+                COALESCE(SUM(l.tokens_input + l.tokens_output), 0) as tokens_total,
+                COALESCE(SUM(l.client_credits_billed), 0) as credits_spent
+            FROM usage_logs l
+            LEFT JOIN ai_models m ON l.model_id = m.id
+            WHERE l.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+            GROUP BY l.model_id, m.display_name, m.provider
+            ORDER BY credits_spent DESC, requests_count DESC
+        ")->fetchAll();
+
+        // FinOps : coût par utilisateur × modèle (30 derniers jours)
+        $userModelUsageStats = $db->query("
+            SELECT
+                COALESCE(u.display_name, u.email, CONCAT('User #', l.user_id)) as user_name,
+                COALESCE(m.display_name, CONCAT('Model #', l.model_id)) as model_name,
+                COUNT(*) as requests_count,
+                COALESCE(SUM(l.tokens_input + l.tokens_output), 0) as tokens_total,
+                COALESCE(SUM(l.client_credits_billed), 0) as credits_spent
+            FROM usage_logs l
+            LEFT JOIN users u ON l.user_id = u.id
+            LEFT JOIN ai_models m ON l.model_id = m.id
+            WHERE l.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+            GROUP BY l.user_id, u.display_name, u.email, l.model_id, m.display_name
+            ORDER BY credits_spent DESC, requests_count DESC
+            LIMIT 100
+        ")->fetchAll();
+
         $csrfToken = Security::generateCsrf();
         require __DIR__ . '/../Views/admin.php';
     }
