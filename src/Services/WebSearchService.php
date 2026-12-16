@@ -15,6 +15,55 @@ class WebSearchService
      *
      * Retourne une liste de résultats ['title' => ..., 'url' => ..., 'snippet' => ...].
      */
+    /**
+     * Si l'utilisateur tape une relance courte ("recherche encore une fois", "vérifie", "plus d'infos", "oui vas-y"...),
+     * réutilise ou enrichit automatiquement la dernière vraie question utilisateur de l'historique.
+     */
+    public static function resolveSearchQuery(string $prompt, array $history = []): string
+    {
+        $clean = trim(preg_replace('/\s+/', ' ', $prompt));
+        if ($clean === '') {
+            return '';
+        }
+
+        $isFollowUp = mb_strlen($clean) < 75 && (bool)preg_match(
+            '/^(re-?cherche|cherche|r[eé]essaie|retry|again|encore|oui|yes|ok|go|vas-y|confirme|v[eé]rifie|recoupe|plus d\'?infos?|d[eé]taille|approfondis|tu peux|peux-tu|fais)/iu',
+            $clean
+        );
+
+        if (!$isFollowUp || empty($history)) {
+            return $clean;
+        }
+
+        // Cherche le dernier message utilisateur substantiel dans l'historique (avant le message courant)
+        $prevUser = '';
+        for ($i = count($history) - 1; $i >= 0; $i--) {
+            if (($history[$i]['role'] ?? '') !== 'user') {
+                continue;
+            }
+            $cand = trim(preg_replace('/\s+/', ' ', (string)($history[$i]['content'] ?? '')));
+            if ($cand === '' || mb_strtolower($cand) === mb_strtolower($clean)) {
+                continue;
+            }
+            if (mb_strlen($cand) >= 12) {
+                $prevUser = $cand;
+                break;
+            }
+        }
+
+        if ($prevUser === '') {
+            return $clean;
+        }
+
+        // Si la relance est purement "recherche encore une fois" / "réessaie" / "oui go", on relance la question d'origine
+        $pureRetry = (bool)preg_match(
+            '/^(re-?cherche(\s+encore(\s+une\s+fois)?)?|encore(\s+une\s+fois)?|r[eé]essaie|retry|try\s+again|oui|yes|ok|go|vas-y|fais-le|confirme|v[eé]rifie)\s*[.!?]*$/iu',
+            $clean
+        );
+
+        return $pureRetry ? $prevUser : ($prevUser . ' ' . $clean);
+    }
+
     public static function search(string $query, int $maxResults = 6, array $byokKeys = []): array
     {
         return self::searchWithMeta($query, $maxResults, $byokKeys)['results'];
