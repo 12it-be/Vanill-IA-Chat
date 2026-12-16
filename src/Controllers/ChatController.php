@@ -535,6 +535,8 @@ class ChatController
         }
 
         $isNewConv = false;
+        $existingSummary = '';
+        $summaryUptoId = 0;
         if (empty($conversationId)) {
             $isNewConv = true;
             $conversationId = User::generateUuid();
@@ -542,7 +544,7 @@ class ChatController
             $insConv = $db->prepare("INSERT INTO conversations (id, user_id, title, model_id, system_prompt, is_pinned) VALUES (?, ?, ?, ?, ?, 0)");
             $insConv->execute([$conversationId, $userId, $title, $model['id'], $customPrompt ?: null]);
         } else {
-            $chkConv = $db->prepare("SELECT id, system_prompt FROM conversations WHERE id = ? AND user_id = ?");
+            $chkConv = $db->prepare("SELECT id, system_prompt, context_summary, summary_upto_msg_id FROM conversations WHERE id = ? AND user_id = ?");
             $chkConv->execute([$conversationId, $userId]);
             $existingConv = $chkConv->fetch();
             if (!$existingConv) {
@@ -552,6 +554,8 @@ class ChatController
             if ($customPrompt === '' && !empty($existingConv['system_prompt'])) {
                 $customPrompt = $existingConv['system_prompt'];
             }
+            $existingSummary = trim((string)($existingConv['context_summary'] ?? ''));
+            $summaryUptoId   = (int)($existingConv['summary_upto_msg_id'] ?? 0);
             // Mettre à jour immédiatement updated_at pour remonter la conversation
             $db->prepare("UPDATE conversations SET updated_at = NOW() WHERE id = ?")->execute([$conversationId]);
         }
@@ -593,12 +597,20 @@ class ChatController
             }
         }
 
-        $histStmt = $db->prepare("SELECT role, content FROM (SELECT id, role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 20) sub ORDER BY id ASC");
-        $histStmt->execute([$conversationId]);
-        $history = $histStmt->fetchAll();
+        if ($summaryUptoId > 0) {
+            $histStmt = $db->prepare("SELECT role, content FROM (SELECT id, role, content FROM messages WHERE conversation_id = ? AND id > ? ORDER BY id DESC LIMIT 20) sub ORDER BY id ASC");
+            $histStmt->execute([$conversationId, $summaryUptoId]);
+        } else {
+            $histStmt = $db->prepare("SELECT role, content FROM (SELECT id, role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 20) sub ORDER BY id ASC");
+            $histStmt->execute([$conversationId]);
+        }
+        $history = $this->condenseHistoryMessages($histStmt->fetchAll());
 
         $preparedAttachments = FileProcessorService::prepareAttachmentsForLLM($userId, $effectiveAttachmentIds);
         $systemPrompt = MemoryService::buildSystemPrompt($userId, (bool)$user['auto_memory_enabled'], $customPrompt, $prompt);
+        if ($existingSummary !== '') {
+            $systemPrompt .= "\n\n=== RÉSUMÉ COMPRESSÉ DES ÉCHANGES PRÉCÉDENTS ===\n" . $existingSummary . "\n=== FIN DU RÉSUMÉ ===";
+        }
 
         @set_time_limit(0);
         @ini_set('max_execution_time', '0');
@@ -764,6 +776,138 @@ class ChatController
             'local_video'                => new LocalVideoProvider($model['model_identifier'], $config),
             default                      => new VertexGeminiProvider($model['model_identifier'], $config, 'google_ai'),
         };
+    }
+
+    public function compressConversation(array $params): void
+    {
+        header('Content-Type: application/json');
+        if (empty($_SESSION['user_id'])) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Non connecté']);
+            return;
+        }
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
+            return;
+        }
+
+        $convId     = (string)($params['id'] ?? '');
+        $userId     = (int)$_SESSION['user_id'];
+        $input      = json_decode(file_get_contents('php://input'), true) ?? [];
+        $reqModelId = (int)($input['model_id'] ?? 0);
+
+        $db = Database::getInstance();
+        $this->ensurePinnedColumn($db);
+
+        $stmtConv = $db->prepare("SELECT id, context_summary, summary_upto_msg_id FROM conversations WHERE id = ? AND user_id = ? LIMIT 1");
+        $stmtConv->execute([$convId, $userId]);
+        $conv = $stmtConv->fetch();
+        if (!$conv) {
+            http_response_code(404);
+            echo json_encode(['error' => 'Conversation introuvable']);
+            return;
+        }
+
+        $prevSummary   = trim((string)($conv['context_summary'] ?? ''));
+        $prevUptoMsgId = (int)($conv['summary_upto_msg_id'] ?? 0);
+
+        $msgStmt = $db->prepare("SELECT id, role, content FROM messages WHERE conversation_id = ? AND id > ? ORDER BY id ASC");
+        $msgStmt->execute([$convId, $prevUptoMsgId]);
+        $msgs = $msgStmt->fetchAll();
+
+        $keepRecent = 4;
+        if (count($msgs) <= $keepRecent) {
+            echo json_encode(['success' => true, 'summarized_count' => 0, 'message' => 'La conversation est déjà courte (<= 4 messages récents non résumés).']);
+            return;
+        }
+
+        $toSummarize = array_slice($msgs, 0, count($msgs) - $keepRecent);
+        $lastSummarizedId = (int)$toSummarize[count($toSummarize) - 1]['id'];
+
+        $rawChars = mb_strlen($prevSummary);
+        $transcript = $prevSummary !== '' ? "=== RÉSUMÉ PRÉCÉDENT ===\n{$prevSummary}\n\n=== NOUVEAUX ÉCHANGES À FUSIONNER ===\n" : "";
+        foreach ($toSummarize as $m) {
+            $c = trim((string)$m['content']);
+            $rawChars += mb_strlen($c);
+            if (mb_strlen($c) > 2200) {
+                $c = mb_substr($c, 0, 1500) . "\n[… extrait …]\n" . mb_substr($c, -500);
+            }
+            $transcript .= strtoupper($m['role']) . ": " . $c . "\n\n";
+        }
+        $transcript = mb_substr($transcript, 0, 60000);
+
+        $model = null;
+        if ($reqModelId > 0) {
+            $sm = $db->prepare("SELECT * FROM ai_models WHERE id = ? AND is_enabled = 1 AND provider NOT IN ('local_image', 'local_video') LIMIT 1");
+            $sm->execute([$reqModelId]);
+            $model = $sm->fetch();
+        }
+        if (!$model) {
+            $model = $db->query("SELECT * FROM ai_models WHERE is_enabled = 1 AND provider NOT IN ('local_image', 'local_video') ORDER BY is_default DESC, id ASC LIMIT 1")->fetch();
+        }
+        if (!$model) {
+            http_response_code(422);
+            echo json_encode(['error' => 'Aucun modèle texte actif disponible pour résumer.']);
+            return;
+        }
+
+        try {
+            @set_time_limit(180);
+            $provider = $this->instantiateProvider($model);
+            $summaryText = '';
+            $provider->streamChat(
+                [['role' => 'user', 'content' => $transcript]],
+                [],
+                [
+                    'system_prompt' => "Tu es un compresseur de contexte IA. Résume de manière ultra-dense, factuelle et structurée (en puces) l'historique ci-dessous : objectifs de l'utilisateur, décisions prises, contraintes, noms de fichiers/variables/IP/commandes exacts et état actuel. Supprime tout bavardage. Maximum 350 mots.",
+                    'max_tokens'    => 900,
+                ],
+                static function (string $delta) use (&$summaryText) {
+                    $summaryText .= $delta;
+                }
+            );
+
+            $summaryText = trim($summaryText);
+            if ($summaryText === '') {
+                throw new \RuntimeException('Le modèle n\'a pas renvoyé de résumé.');
+            }
+
+            $db = Database::reconnect();
+            $upd = $db->prepare("UPDATE conversations SET context_summary = ?, summary_upto_msg_id = ?, updated_at = updated_at WHERE id = ? AND user_id = ?");
+            $upd->execute([$summaryText, $lastSummarizedId, $convId, $userId]);
+
+            $savedChars = max(0, $rawChars - mb_strlen($summaryText));
+            echo json_encode([
+                'success'          => true,
+                'summarized_count' => count($toSummarize),
+                'summary_chars'    => mb_strlen($summaryText),
+                'tokens_saved_est' => (int)round($savedChars / 3.8),
+            ], JSON_UNESCAPED_UNICODE);
+        } catch (Throwable $e) {
+            http_response_code(500);
+            echo json_encode(['error' => 'Erreur lors de la compression : ' . $e->getMessage()]);
+        }
+    }
+
+    private function condenseHistoryMessages(array $history): array
+    {
+        $total = count($history);
+        if ($total <= 6) {
+            return $history;
+        }
+        $keepIntactFrom = $total - 6;
+        for ($i = 0; $i < $keepIntactFrom; $i++) {
+            $content = (string)($history[$i]['content'] ?? '');
+            $len = mb_strlen($content);
+            if ($len > 1500) {
+                $kb = round(strlen($content) / 1024, 1);
+                $history[$i]['content'] = mb_substr($content, 0, 900)
+                    . "\n\n[… message antérieur condensé ({$kb} Ko) …]\n\n"
+                    . mb_substr($content, -400);
+            }
+        }
+        return $history;
     }
 
     private function sendSseEvent(string $event, array $data): void

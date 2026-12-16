@@ -467,6 +467,10 @@ $hljsHref = $theme === 'light'
                     <i class="bi bi-sliders2-vertical fs-5"></i>
                 </button>
 
+                <button id="compressConvBtnDesktop" class="btn btn-sm btn-outline-success border-0 rounded-circle d-none" onclick="compressCurrentConversation(this)" title="Compresser le contexte de la conversation (économiser des tokens)">
+                    <i class="bi bi-arrows-angle-contract fs-5"></i>
+                </button>
+
                 <button id="exportConvBtnDesktop" class="btn btn-sm btn-outline-secondary border-0 rounded-circle d-none" onclick="exportCurrentConversation()" title="<?= htmlspecialchars(I18n::t('chat_export_md_title')) ?>">
                     <i class="bi bi-download fs-5"></i>
                 </button>
@@ -530,6 +534,11 @@ $hljsHref = $theme === 'light'
                     <li>
                         <button class="dropdown-item py-2" onclick="openMemoriesModal()">
                             <i class="bi bi-bookmark-heart text-primary me-2"></i><?= htmlspecialchars(I18n::t('chat_memories_title')) ?>
+                        </button>
+                    </li>
+                    <li id="compressConvBtnMobile" class="d-none">
+                        <button class="dropdown-item py-2" onclick="compressCurrentConversation(this)">
+                            <i class="bi bi-arrows-angle-contract text-success me-2"></i>Compresser le contexte
                         </button>
                     </li>
                     <li id="exportConvBtnMobile" class="d-none">
@@ -1311,12 +1320,49 @@ $hljsHref = $theme === 'light'
         function toggleExportButtons(show) {
             const btnDesk = document.getElementById('exportConvBtnDesktop');
             const btnMob  = document.getElementById('exportConvBtnMobile');
+            const cmpDesk = document.getElementById('compressConvBtnDesktop');
+            const cmpMob  = document.getElementById('compressConvBtnMobile');
             if (show) {
                 btnDesk?.classList.remove('d-none');
                 btnMob?.classList.remove('d-none');
+                cmpDesk?.classList.remove('d-none');
+                cmpMob?.classList.remove('d-none');
             } else {
                 btnDesk?.classList.add('d-none');
                 btnMob?.classList.add('d-none');
+                cmpDesk?.classList.add('d-none');
+                cmpMob?.classList.add('d-none');
+            }
+        }
+
+        async function compressCurrentConversation(btn) {
+            if (!currentConversationId || isStreaming) return;
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+            }
+            try {
+                const modelId = document.getElementById('modelSelector')?.value || 0;
+                const res = await fetch(`${BASE_URL}/api/conversations/${currentConversationId}/compress`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model_id: modelId })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Erreur compression');
+                if (data.summarized_count > 0) {
+                    alert(`Contexte compressé ! ${data.summarized_count} anciens messages résumés (~${data.tokens_saved_est} tokens économisés à chaque nouvel envoi).`);
+                } else {
+                    alert(data.message || 'Conversation déjà courte.');
+                }
+            } catch (e) {
+                alert(e.message);
+            } finally {
+                if (btn) {
+                    btn.innerHTML = origHtml;
+                    btn.disabled = false;
+                }
             }
         }
 

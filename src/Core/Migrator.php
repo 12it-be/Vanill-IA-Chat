@@ -27,6 +27,16 @@ class Migrator
                 $db->exec("ALTER TABLE conversations ADD COLUMN folder VARCHAR(64) NULL DEFAULT NULL AFTER is_pinned");
             }
 
+            $colSummary = $db->query("SHOW COLUMNS FROM conversations LIKE 'context_summary'")->fetch();
+            if (!$colSummary) {
+                $db->exec("ALTER TABLE conversations ADD COLUMN context_summary TEXT NULL DEFAULT NULL AFTER folder");
+            }
+
+            $colSummaryId = $db->query("SHOW COLUMNS FROM conversations LIKE 'summary_upto_msg_id'")->fetch();
+            if (!$colSummaryId) {
+                $db->exec("ALTER TABLE conversations ADD COLUMN summary_upto_msg_id BIGINT UNSIGNED NULL DEFAULT NULL AFTER context_summary");
+            }
+
             $colLang = $db->query("SHOW COLUMNS FROM users LIKE 'preferred_lang'")->fetch();
             if (!$colLang) {
                 $db->exec("ALTER TABLE users ADD COLUMN preferred_lang VARCHAR(5) NOT NULL DEFAULT 'fr' AFTER default_model_id");

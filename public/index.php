@@ -69,6 +69,7 @@ $router->post('/api/conversations/{id}/prompt', [\VanillIA\Controllers\ChatContr
 $router->post('/api/conversations/{id}/rename', [\VanillIA\Controllers\ChatController::class, 'renameConversation']);
 $router->post('/api/conversations/{id}/pin', [\VanillIA\Controllers\ChatController::class, 'togglePinConversation']);
 $router->post('/api/conversations/{id}/folder', [\VanillIA\Controllers\ChatController::class, 'updateConversationFolder']);
+$router->post('/api/conversations/{id}/compress', [\VanillIA\Controllers\ChatController::class, 'compressConversation']);
 $router->post('/api/conversations/{id}/delete', [\VanillIA\Controllers\ChatController::class, 'deleteConversation']);
 $router->post('/api/upload', [\VanillIA\Controllers\FileController::class, 'upload']);
 $router->get('/api/media/list', [\VanillIA\Controllers\FileController::class, 'listMedia']);
