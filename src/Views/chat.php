@@ -455,11 +455,11 @@ $hljsHref = $theme === 'light'
 
             <!-- Boutons Desktop -->
             <div class="d-none d-md-flex align-items-center gap-1">
-                <button class="btn btn-sm btn-outline-info border-0 rounded-circle" onclick="openMediaGalleryModal()" title="Galerie Médias (Images & Vidéos)">
+                <button class="btn btn-sm btn-outline-info border-0 rounded-circle" onclick="openMediaGalleryModal()" title="<?= htmlspecialchars(I18n::t('chat_gallery_title')) ?>">
                     <i class="bi bi-images fs-5"></i>
                 </button>
 
-                <button class="btn btn-sm btn-outline-primary border-0 rounded-circle" onclick="openUiCustomModal()" title="Apparence & Personnalisation UI">
+                <button class="btn btn-sm btn-outline-primary border-0 rounded-circle" onclick="openUiCustomModal()" title="<?= htmlspecialchars(I18n::t('chat_ui_custom_title')) ?>">
                     <i class="bi bi-palette2 fs-5"></i>
                 </button>
 
@@ -467,7 +467,7 @@ $hljsHref = $theme === 'light'
                     <i class="bi bi-sliders2-vertical fs-5"></i>
                 </button>
 
-                <button id="compressConvBtnDesktop" class="btn btn-sm btn-outline-success border-0 rounded-circle d-none" onclick="compressCurrentConversation(this)" title="Compresser le contexte de la conversation (économiser des tokens)">
+                <button id="compressConvBtnDesktop" class="btn btn-sm btn-outline-success border-0 rounded-circle d-none" onclick="compressCurrentConversation(this)" title="<?= htmlspecialchars(I18n::t('chat_compress_title')) ?>">
                     <i class="bi bi-arrows-angle-contract fs-5"></i>
                 </button>
 
@@ -508,17 +508,17 @@ $hljsHref = $theme === 'light'
                     <li><hr class="dropdown-divider"></li>
                     <li>
                         <button class="dropdown-item py-2" onclick="openMediaGalleryModal()">
-                            <i class="bi bi-images text-info me-2"></i>Galerie Médias
+                            <i class="bi bi-images text-info me-2"></i><?= htmlspecialchars(I18n::t('chat_gallery_btn')) ?>
                         </button>
                     </li>
                     <li id="gpuMenuBtnMobile" class="d-none">
                         <button class="dropdown-item py-2" onclick="openGpuControlModal()">
-                            <i class="bi bi-gpu-card text-success me-2"></i>Pilotage GPU / VRAM
+                            <i class="bi bi-gpu-card text-success me-2"></i><?= htmlspecialchars(I18n::t('chat_gpu_menu')) ?>
                         </button>
                     </li>
                     <li>
                         <button class="dropdown-item py-2" onclick="openUiCustomModal()">
-                            <i class="bi bi-palette2 text-primary me-2"></i>Apparence &amp; UI
+                            <i class="bi bi-palette2 text-primary me-2"></i><?= htmlspecialchars(I18n::t('chat_ui_custom_btn')) ?>
                         </button>
                     </li>
                     <li>
@@ -538,7 +538,7 @@ $hljsHref = $theme === 'light'
                     </li>
                     <li id="compressConvBtnMobile" class="d-none">
                         <button class="dropdown-item py-2" onclick="compressCurrentConversation(this)">
-                            <i class="bi bi-arrows-angle-contract text-success me-2"></i>Compresser le contexte
+                            <i class="bi bi-arrows-angle-contract text-success me-2"></i><?= htmlspecialchars(I18n::t('chat_compress_btn')) ?>
                         </button>
                     </li>
                     <li id="exportConvBtnMobile" class="d-none">
@@ -580,17 +580,17 @@ $hljsHref = $theme === 'light'
             <!-- Recherche globale dans l'historique -->
             <div class="input-group input-group-sm mb-2">
                 <span class="input-group-text bg-body-tertiary border-secondary border-opacity-25 text-body-secondary"><i class="bi bi-search"></i></span>
-                <input type="text" id="convSearchInput" class="form-control bg-body-tertiary border-secondary border-opacity-25" placeholder="Rechercher dans tout l'historique..." oninput="onConversationSearch(this.value)">
+                <input type="text" id="convSearchInput" class="form-control bg-body-tertiary border-secondary border-opacity-25" placeholder="<?= htmlspecialchars(I18n::t('chat_search_placeholder')) ?>" oninput="onConversationSearch(this.value)">
                 <button type="button" id="convSearchClearBtn" class="btn btn-outline-secondary border-secondary border-opacity-25 d-none" onclick="clearConversationSearch()"><i class="bi bi-x"></i></button>
             </div>
 
             <!-- Filtres par dossiers / tags -->
             <div id="folderFilterBar" class="d-flex flex-wrap gap-1 mb-2">
-                <button type="button" class="btn btn-sm btn-primary folder-pill" data-folder-filter="" onclick="filterByFolder('')">Tous</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary folder-pill" data-folder-filter="Code" onclick="filterByFolder('Code')">Code</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary folder-pill" data-folder-filter="Images" onclick="filterByFolder('Images')">Images</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary folder-pill" data-folder-filter="Perso" onclick="filterByFolder('Perso')">Perso</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary folder-pill" data-folder-filter="Boulot" onclick="filterByFolder('Boulot')">Boulot</button>
+                <button type="button" class="btn btn-sm btn-primary folder-pill" data-folder-filter="" onclick="filterByFolder('')"><?= htmlspecialchars(I18n::t('chat_folder_all')) ?></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary folder-pill" data-folder-filter="Code" onclick="filterByFolder('Code')"><?= htmlspecialchars(I18n::t('chat_folder_code')) ?></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary folder-pill" data-folder-filter="Images" onclick="filterByFolder('Images')"><?= htmlspecialchars(I18n::t('chat_folder_images')) ?></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary folder-pill" data-folder-filter="Perso" onclick="filterByFolder('Perso')"><?= htmlspecialchars(I18n::t('chat_folder_personal')) ?></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary folder-pill" data-folder-filter="Boulot" onclick="filterByFolder('Boulot')"><?= htmlspecialchars(I18n::t('chat_folder_work')) ?></button>
             </div>
 
             <div id="convSearchResults" class="list-group list-group-flush overflow-y-auto gap-1 d-none mb-2"></div>
@@ -620,7 +620,7 @@ $hljsHref = $theme === 'light'
                         <div class="d-flex align-items-center gap-1 flex-shrink-0 conv-actions">
                             <button class="btn btn-sm btn-link p-0 px-1 <?= $folderName !== '' ? 'text-primary' : 'text-body-secondary' ?>"
                                     onclick="assignConversationFolder('<?= htmlspecialchars($conv['id']) ?>', event)"
-                                    title="Classer dans un dossier">
+                                    title="<?= htmlspecialchars(I18n::t('chat_folder_assign_title')) ?>">
                                 <i class="bi bi-folder2 small"></i>
                             </button>
                             <button class="btn btn-sm btn-link p-0 px-1 <?= $isPinned ? 'text-warning' : 'text-body-secondary' ?> conv-pin-btn"
@@ -666,24 +666,24 @@ $hljsHref = $theme === 'light'
         <!-- Panneau Studio Médias (auto-affiché pour les modèles Image / Vidéo) -->
         <div id="mediaStudioBar" class="studio-bar d-none mb-2">
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <span class="badge bg-info bg-opacity-25 text-info"><i class="bi bi-sliders me-1"></i>Studio</span>
+                <span class="badge bg-info bg-opacity-25 text-info"><i class="bi bi-sliders me-1"></i><?= htmlspecialchars(I18n::t('studio_badge')) ?></span>
                 <div class="d-flex align-items-center gap-1">
-                    <label for="studioSizeSel" class="text-body-secondary mb-0">Format</label>
+                    <label for="studioSizeSel" class="text-body-secondary mb-0"><?= htmlspecialchars(I18n::t('studio_format')) ?></label>
                     <select id="studioSizeSel" class="form-select form-select-sm py-0 bg-body-tertiary border-secondary border-opacity-25" style="width:auto;"></select>
                 </div>
                 <div class="d-flex align-items-center gap-1">
-                    <label for="studioStepsSel" class="text-body-secondary mb-0">Steps</label>
+                    <label for="studioStepsSel" class="text-body-secondary mb-0"><?= htmlspecialchars(I18n::t('studio_steps')) ?></label>
                     <select id="studioStepsSel" class="form-select form-select-sm py-0 bg-body-tertiary border-secondary border-opacity-25" style="width:auto;">
-                        <option value="">Auto</option>
-                        <option value="4">4 (Rapide)</option>
+                        <option value=""><?= htmlspecialchars(I18n::t('studio_steps_auto')) ?></option>
+                        <option value="4"><?= htmlspecialchars(I18n::t('studio_steps_fast')) ?></option>
                         <option value="8">8</option>
                         <option value="15">15</option>
-                        <option value="28">28 (Chroma)</option>
-                        <option value="40">40 (HD)</option>
+                        <option value="28">28</option>
+                        <option value="40"><?= htmlspecialchars(I18n::t('studio_steps_hd')) ?></option>
                     </select>
                 </div>
                 <div id="studioFramesWrap" class="d-none align-items-center gap-1">
-                    <label for="studioFramesSel" class="text-body-secondary mb-0">Durée</label>
+                    <label for="studioFramesSel" class="text-body-secondary mb-0"><?= htmlspecialchars(I18n::t('studio_duration')) ?></label>
                     <select id="studioFramesSel" class="form-select form-select-sm py-0 bg-body-tertiary border-secondary border-opacity-25" style="width:auto;">
                         <option value="33">~2s (33f)</option>
                         <option value="49">~3s (49f)</option>
@@ -692,9 +692,9 @@ $hljsHref = $theme === 'light'
                     </select>
                 </div>
                 <div class="d-flex align-items-center gap-1">
-                    <label for="studioSeedInput" class="text-body-secondary mb-0">Seed</label>
-                    <input type="number" id="studioSeedInput" class="form-control form-control-sm py-0 bg-body-tertiary border-secondary border-opacity-25" style="width: 105px;" placeholder="Aléatoire" min="0">
-                    <button type="button" class="btn btn-sm btn-link text-body-secondary p-0" onclick="document.getElementById('studioSeedInput').value=''" title="Seed aléatoire"><i class="bi bi-dice-5"></i></button>
+                    <label for="studioSeedInput" class="text-body-secondary mb-0"><?= htmlspecialchars(I18n::t('studio_seed')) ?></label>
+                    <input type="number" id="studioSeedInput" class="form-control form-control-sm py-0 bg-body-tertiary border-secondary border-opacity-25" style="width: 105px;" placeholder="<?= htmlspecialchars(I18n::t('studio_seed_random')) ?>" min="0">
+                    <button type="button" class="btn btn-sm btn-link text-body-secondary p-0" onclick="document.getElementById('studioSeedInput').value=''" title="<?= htmlspecialchars(I18n::t('studio_seed_random_title')) ?>"><i class="bi bi-dice-5"></i></button>
                 </div>
             </div>
         </div>
@@ -720,11 +720,11 @@ $hljsHref = $theme === 'light'
             <button class="btn btn-sm btn-link text-body-secondary p-1 border-0" onclick="document.getElementById('fileInput').click()" title="<?= htmlspecialchars(I18n::t('chat_attach_title')) ?>">
                 <i class="bi bi-paperclip fs-5"></i>
             </button>
-            <button id="webSearchBtn" type="button" class="btn btn-sm btn-link text-body-secondary p-1 border-0" onclick="toggleWebSearch()" title="Activer la recherche Web en direct">
+            <button id="webSearchBtn" type="button" class="btn btn-sm btn-link text-body-secondary p-1 border-0" onclick="toggleWebSearch()" title="<?= htmlspecialchars(I18n::t('chat_websearch_off')) ?>">
                 <i class="bi bi-globe2 fs-5"></i>
             </button>
             <textarea id="promptInput" class="form-control form-control-sm" rows="1" placeholder="<?= htmlspecialchars(I18n::t('chat_input_placeholder')) ?>"></textarea>
-            <button id="voiceMicBtn" type="button" class="btn btn-sm btn-link text-body-secondary p-1 border-0" onclick="toggleVoiceDictation()" title="Dictée vocale">
+            <button id="voiceMicBtn" type="button" class="btn btn-sm btn-link text-body-secondary p-1 border-0" onclick="toggleVoiceDictation()" title="<?= htmlspecialchars(I18n::t('chat_voice_dictation')) ?>">
                 <i class="bi bi-mic fs-5"></i>
             </button>
             <button id="clearPromptBtn" class="btn btn-sm btn-link text-body-secondary p-1 border-0 d-none" onclick="clearPromptInput()" title="<?= htmlspecialchars(I18n::t('chat_clear_title')) ?>">
@@ -747,73 +747,73 @@ $hljsHref = $theme === 'light'
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content border-secondary border-opacity-25">
                 <div class="modal-header border-secondary border-opacity-25">
-                    <h6 class="modal-title fw-bold"><i class="bi bi-palette2 text-primary me-2"></i>Apparence &amp; Personnalisation UI</h6>
+                    <h6 class="modal-title fw-bold"><i class="bi bi-palette2 text-primary me-2"></i><?= htmlspecialchars(I18n::t('ui_modal_title')) ?></h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body small d-flex flex-column gap-3">
                     <!-- 1. Vibes -->
                     <div>
-                        <div class="fw-semibold text-body-secondary mb-2">Ambiance (Vibe en 1 clic)</div>
+                        <div class="fw-semibold text-body-secondary mb-2"><?= htmlspecialchars(I18n::t('ui_vibe_label')) ?></div>
                         <div class="d-flex flex-wrap gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="default" onclick="setUiPref('vibe','default')">Classique</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="oled" onclick="setUiPref('vibe','oled')">OLED Pure Black</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="glass" onclick="setUiPref('vibe','glass')">Glass 2030</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="cyber" onclick="setUiPref('vibe','cyber')">Cyber Neon</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="terminal" onclick="setUiPref('vibe','terminal')">Terminal</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="default" onclick="setUiPref('vibe','default')"><?= htmlspecialchars(I18n::t('ui_vibe_default')) ?></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="oled" onclick="setUiPref('vibe','oled')"><?= htmlspecialchars(I18n::t('ui_vibe_oled')) ?></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="glass" onclick="setUiPref('vibe','glass')"><?= htmlspecialchars(I18n::t('ui_vibe_glass')) ?></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="cyber" onclick="setUiPref('vibe','cyber')"><?= htmlspecialchars(I18n::t('ui_vibe_cyber')) ?></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-vibe-btn" data-vibe="terminal" onclick="setUiPref('vibe','terminal')"><?= htmlspecialchars(I18n::t('ui_vibe_terminal')) ?></button>
                         </div>
                     </div>
 
                     <!-- 2. Halo vivant -->
                     <div>
-                        <div class="fw-semibold text-body-secondary mb-2">Halo animé pendant la génération</div>
+                        <div class="fw-semibold text-body-secondary mb-2"><?= htmlspecialchars(I18n::t('ui_glow_label')) ?></div>
                         <div class="d-flex flex-wrap gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="prism" onclick="setUiPref('glow','prism')">Prisme</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="cyber" onclick="setUiPref('glow','cyber')">Cyber Cyan/Rose</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="aurora" onclick="setUiPref('glow','aurora')">Aurora</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="sunset" onclick="setUiPref('glow','sunset')">Sunset</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="accent" onclick="setUiPref('glow','accent')">Accent Uni</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="none" onclick="setUiPref('glow','none')">Désactivé</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="prism" onclick="setUiPref('glow','prism')"><?= htmlspecialchars(I18n::t('ui_glow_prism')) ?></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="cyber" onclick="setUiPref('glow','cyber')"><?= htmlspecialchars(I18n::t('ui_glow_cyber')) ?></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="aurora" onclick="setUiPref('glow','aurora')"><?= htmlspecialchars(I18n::t('ui_glow_aurora')) ?></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="sunset" onclick="setUiPref('glow','sunset')"><?= htmlspecialchars(I18n::t('ui_glow_sunset')) ?></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="accent" onclick="setUiPref('glow','accent')"><?= htmlspecialchars(I18n::t('ui_glow_accent')) ?></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="none" onclick="setUiPref('glow','none')"><?= htmlspecialchars(I18n::t('ui_glow_none')) ?></button>
                         </div>
                     </div>
 
                     <!-- 3. Disposition -->
                     <div class="row g-2">
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold text-body-secondary mb-1">Style d'affichage</label>
+                            <label class="form-label fw-semibold text-body-secondary mb-1"><?= htmlspecialchars(I18n::t('ui_layout_label')) ?></label>
                             <select id="uiLayoutSel" class="form-select form-select-sm bg-body-tertiary" onchange="setUiPref('layout', this.value)">
-                                <option value="cards">Cartes regroupées</option>
-                                <option value="bubbles">Bulles de chat</option>
+                                <option value="cards"><?= htmlspecialchars(I18n::t('ui_layout_cards')) ?></option>
+                                <option value="bubbles"><?= htmlspecialchars(I18n::t('ui_layout_bubbles')) ?></option>
                             </select>
                         </div>
                         <div class="col-6 col-md-4">
-                            <label class="form-label fw-semibold text-body-secondary mb-1">Mes messages</label>
+                            <label class="form-label fw-semibold text-body-secondary mb-1"><?= htmlspecialchars(I18n::t('ui_user_align_label')) ?></label>
                             <select id="uiUserAlignSel" class="form-select form-select-sm bg-body-tertiary" onchange="setUiPref('userAlign', this.value)">
-                                <option value="left">À gauche</option>
-                                <option value="right">À droite</option>
+                                <option value="left"><?= htmlspecialchars(I18n::t('ui_align_left')) ?></option>
+                                <option value="right"><?= htmlspecialchars(I18n::t('ui_align_right')) ?></option>
                             </select>
                         </div>
                         <div class="col-6 col-md-4">
-                            <label class="form-label fw-semibold text-body-secondary mb-1">Messages IA</label>
+                            <label class="form-label fw-semibold text-body-secondary mb-1"><?= htmlspecialchars(I18n::t('ui_ai_align_label')) ?></label>
                             <select id="uiAiAlignSel" class="form-select form-select-sm bg-body-tertiary" onchange="setUiPref('aiAlign', this.value)">
-                                <option value="left">À gauche</option>
-                                <option value="right">À droite</option>
+                                <option value="left"><?= htmlspecialchars(I18n::t('ui_align_left')) ?></option>
+                                <option value="right"><?= htmlspecialchars(I18n::t('ui_align_right')) ?></option>
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label fw-semibold text-body-secondary mb-1">Largeur de lecture</label>
+                            <label class="form-label fw-semibold text-body-secondary mb-1"><?= htmlspecialchars(I18n::t('ui_width_label')) ?></label>
                             <select id="uiWidthSel" class="form-select form-select-sm bg-body-tertiary" onchange="setUiPref('chatWidth', this.value)">
-                                <option value="720px">Compact (720px)</option>
-                                <option value="840px">Standard (840px)</option>
-                                <option value="1100px">Large (1100px)</option>
-                                <option value="100%">Plein écran</option>
+                                <option value="720px"><?= htmlspecialchars(I18n::t('ui_width_compact')) ?></option>
+                                <option value="840px"><?= htmlspecialchars(I18n::t('ui_width_standard')) ?></option>
+                                <option value="1100px"><?= htmlspecialchars(I18n::t('ui_width_wide')) ?></option>
+                                <option value="100%"><?= htmlspecialchars(I18n::t('ui_width_full')) ?></option>
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label fw-semibold text-body-secondary mb-1">Taille du texte</label>
+                            <label class="form-label fw-semibold text-body-secondary mb-1"><?= htmlspecialchars(I18n::t('ui_font_label')) ?></label>
                             <select id="uiFontSel" class="form-select form-select-sm bg-body-tertiary" onchange="setUiPref('fontSize', this.value)">
-                                <option value="0.82rem">Petite</option>
-                                <option value="0.9rem">Normale</option>
-                                <option value="1.05rem">Grande</option>
+                                <option value="0.82rem"><?= htmlspecialchars(I18n::t('ui_font_small')) ?></option>
+                                <option value="0.9rem"><?= htmlspecialchars(I18n::t('ui_font_normal')) ?></option>
+                                <option value="1.05rem"><?= htmlspecialchars(I18n::t('ui_font_large')) ?></option>
                             </select>
                         </div>
                     </div>
@@ -821,9 +821,9 @@ $hljsHref = $theme === 'light'
                     <!-- 4. Couleurs -->
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <div class="fw-semibold text-body-secondary mb-1">Couleur de mes messages</div>
+                            <div class="fw-semibold text-body-secondary mb-1"><?= htmlspecialchars(I18n::t('ui_color_user')) ?></div>
                             <div class="d-flex align-items-center gap-2 flex-wrap">
-                                <span class="ui-swatch" style="background:transparent" title="Défaut" onclick="setUiPref('userBg','')"></span>
+                                <span class="ui-swatch" style="background:transparent" title="<?= htmlspecialchars(I18n::t('ui_color_default')) ?>" onclick="setUiPref('userBg','')"></span>
                                 <span class="ui-swatch" style="background:#1e3a5f" onclick="setUiPref('userBg','#1e3a5f')"></span>
                                 <span class="ui-swatch" style="background:#144335" onclick="setUiPref('userBg','#144335')"></span>
                                 <span class="ui-swatch" style="background:#3b1f5e" onclick="setUiPref('userBg','#3b1f5e')"></span>
@@ -832,9 +832,9 @@ $hljsHref = $theme === 'light'
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <div class="fw-semibold text-body-secondary mb-1">Couleur des messages IA</div>
+                            <div class="fw-semibold text-body-secondary mb-1"><?= htmlspecialchars(I18n::t('ui_color_ai')) ?></div>
                             <div class="d-flex align-items-center gap-2 flex-wrap">
-                                <span class="ui-swatch" style="background:transparent" title="Défaut" onclick="setUiPref('aiBg','')"></span>
+                                <span class="ui-swatch" style="background:transparent" title="<?= htmlspecialchars(I18n::t('ui_color_default')) ?>" onclick="setUiPref('aiBg','')"></span>
                                 <span class="ui-swatch" style="background:#1c1e24" onclick="setUiPref('aiBg','#1c1e24')"></span>
                                 <span class="ui-swatch" style="background:#111827" onclick="setUiPref('aiBg','#111827')"></span>
                                 <span class="ui-swatch" style="background:#1b1629" onclick="setUiPref('aiBg','#1b1629')"></span>
@@ -843,7 +843,7 @@ $hljsHref = $theme === 'light'
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <div class="fw-semibold text-body-secondary mb-1">Couleur d'accent</div>
+                            <div class="fw-semibold text-body-secondary mb-1"><?= htmlspecialchars(I18n::t('ui_color_accent')) ?></div>
                             <div class="d-flex align-items-center gap-2 flex-wrap">
                                 <span class="ui-swatch" style="background:#0d6efd" onclick="setUiPref('accent','#0d6efd')"></span>
                                 <span class="ui-swatch" style="background:#8b5cf6" onclick="setUiPref('accent','#8b5cf6')"></span>
@@ -857,22 +857,22 @@ $hljsHref = $theme === 'light'
 
                     <!-- 5. Interrupteurs -->
                     <div class="row g-2 pt-2 border-top border-secondary border-opacity-25">
-                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyUser" onchange="setUiPref('showCopyUser', this.checked)"><label class="form-check-label" for="uiShowCopyUser">Copier mes messages</label></div></div>
-                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyAi" onchange="setUiPref('showCopyAi', this.checked)"><label class="form-check-label" for="uiShowCopyAi">Copier réponses IA</label></div></div>
-                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyCode" onchange="setUiPref('showCopyCode', this.checked)"><label class="form-check-label" for="uiShowCopyCode">Copier blocs de code</label></div></div>
-                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiAutoCollapse" onchange="setUiPref('autoCollapse', this.checked)"><label class="form-check-label" for="uiAutoCollapse">Repli auto des échanges</label></div></div>
-                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowDates" onchange="setUiPref('showDates', this.checked)"><label class="form-check-label" for="uiShowDates">Afficher dates / heures</label></div></div>
-                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowTokens" onchange="setUiPref('showTokens', this.checked)"><label class="form-check-label" for="uiShowTokens">Afficher tokens</label></div></div>
-                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowPills" onchange="setUiPref('showPills', this.checked)"><label class="form-check-label" for="uiShowPills">Pilules rapides</label></div></div>
-                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowVoice" onchange="setUiPref('showVoice', this.checked)"><label class="form-check-label" for="uiShowVoice">Mode vocal (🎤 / 🔊)</label></div></div>
-                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowActions" onchange="setUiPref('showActions', this.checked)"><label class="form-check-label" for="uiShowActions">Régénérer 🔄 / Réutiliser ✏️</label></div></div>
-                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiFocusMode" onchange="setUiPref('focusMode', this.checked)"><label class="form-check-label" for="uiFocusMode">Mode Focus / Zen</label></div></div>
-                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiNotifyDone" onchange="setUiPref('notifyDone', this.checked); if(this.checked) requestBrowserNotifPermission();"><label class="form-check-label" for="uiNotifyDone">Alerte fin génération 🔔</label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyUser" onchange="setUiPref('showCopyUser', this.checked)"><label class="form-check-label" for="uiShowCopyUser"><?= htmlspecialchars(I18n::t('ui_toggle_copy_user')) ?></label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyAi" onchange="setUiPref('showCopyAi', this.checked)"><label class="form-check-label" for="uiShowCopyAi"><?= htmlspecialchars(I18n::t('ui_toggle_copy_ai')) ?></label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyCode" onchange="setUiPref('showCopyCode', this.checked)"><label class="form-check-label" for="uiShowCopyCode"><?= htmlspecialchars(I18n::t('ui_toggle_copy_code')) ?></label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiAutoCollapse" onchange="setUiPref('autoCollapse', this.checked)"><label class="form-check-label" for="uiAutoCollapse"><?= htmlspecialchars(I18n::t('ui_toggle_auto_collapse')) ?></label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowDates" onchange="setUiPref('showDates', this.checked)"><label class="form-check-label" for="uiShowDates"><?= htmlspecialchars(I18n::t('ui_toggle_dates')) ?></label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowTokens" onchange="setUiPref('showTokens', this.checked)"><label class="form-check-label" for="uiShowTokens"><?= htmlspecialchars(I18n::t('ui_toggle_tokens')) ?></label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowPills" onchange="setUiPref('showPills', this.checked)"><label class="form-check-label" for="uiShowPills"><?= htmlspecialchars(I18n::t('ui_toggle_pills')) ?></label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowVoice" onchange="setUiPref('showVoice', this.checked)"><label class="form-check-label" for="uiShowVoice"><?= htmlspecialchars(I18n::t('ui_toggle_voice')) ?></label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowActions" onchange="setUiPref('showActions', this.checked)"><label class="form-check-label" for="uiShowActions"><?= htmlspecialchars(I18n::t('ui_toggle_actions')) ?></label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiFocusMode" onchange="setUiPref('focusMode', this.checked)"><label class="form-check-label" for="uiFocusMode"><?= htmlspecialchars(I18n::t('ui_toggle_focus')) ?></label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiNotifyDone" onchange="setUiPref('notifyDone', this.checked); if(this.checked) requestBrowserNotifPermission();"><label class="form-check-label" for="uiNotifyDone"><?= htmlspecialchars(I18n::t('ui_toggle_notify')) ?></label></div></div>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary border-opacity-25 justify-content-between">
-                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="resetUiPrefs()"><i class="bi bi-arrow-counterclockwise me-1"></i>Réinitialiser</button>
-                    <button type="button" class="btn btn-sm btn-primary" data-bs-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="resetUiPrefs()"><i class="bi bi-arrow-counterclockwise me-1"></i><?= htmlspecialchars(I18n::t('ui_reset')) ?></button>
+                    <button type="button" class="btn btn-sm btn-primary" data-bs-dismiss="modal"><?= htmlspecialchars(I18n::t('ui_close')) ?></button>
                 </div>
             </div>
         </div>
@@ -883,12 +883,12 @@ $hljsHref = $theme === 'light'
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content border-secondary border-opacity-25">
                 <div class="modal-header border-secondary border-opacity-25 flex-wrap gap-2">
-                    <h6 class="modal-title fw-bold mb-0"><i class="bi bi-images text-info me-2"></i>Galerie Médias <span id="galleryCountBadge" class="badge bg-secondary bg-opacity-25 text-body ms-1">0</span></h6>
+                    <h6 class="modal-title fw-bold mb-0"><i class="bi bi-images text-info me-2"></i><?= htmlspecialchars(I18n::t('gallery_title')) ?> <span id="galleryCountBadge" class="badge bg-secondary bg-opacity-25 text-body ms-1">0</span></h6>
                     <div class="d-flex align-items-center gap-2 ms-auto">
                         <div class="btn-group btn-group-sm" role="group">
-                            <button type="button" class="btn btn-primary gallery-filter-btn" data-gfilter="all" onclick="setGalleryFilter('all')">Tout</button>
-                            <button type="button" class="btn btn-outline-secondary gallery-filter-btn" data-gfilter="image" onclick="setGalleryFilter('image')">Images</button>
-                            <button type="button" class="btn btn-outline-secondary gallery-filter-btn" data-gfilter="video" onclick="setGalleryFilter('video')">Vidéos</button>
+                            <button type="button" class="btn btn-primary gallery-filter-btn" data-gfilter="all" onclick="setGalleryFilter('all')"><?= htmlspecialchars(I18n::t('gallery_filter_all')) ?></button>
+                            <button type="button" class="btn btn-outline-secondary gallery-filter-btn" data-gfilter="image" onclick="setGalleryFilter('image')"><?= htmlspecialchars(I18n::t('gallery_filter_images')) ?></button>
+                            <button type="button" class="btn btn-outline-secondary gallery-filter-btn" data-gfilter="video" onclick="setGalleryFilter('video')"><?= htmlspecialchars(I18n::t('gallery_filter_videos')) ?></button>
                         </div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
@@ -905,12 +905,12 @@ $hljsHref = $theme === 'light'
         <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-centered">
             <div class="modal-content border-secondary border-opacity-25" style="height: 86vh;">
                 <div class="modal-header border-secondary border-opacity-25 py-2 flex-wrap gap-2">
-                    <h6 class="modal-title fw-bold mb-0"><i class="bi bi-window-sidebar text-primary me-2"></i>Aperçu Artefact Live</h6>
+                    <h6 class="modal-title fw-bold mb-0"><i class="bi bi-window-sidebar text-primary me-2"></i><?= htmlspecialchars(I18n::t('chat_artifact_modal_title')) ?></h6>
                     <div class="d-flex align-items-center gap-1 ms-auto flex-wrap">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setArtifactViewport('desktop')" title="Vue Bureau"><i class="bi bi-laptop"></i></button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setArtifactViewport('mobile')" title="Vue Mobile"><i class="bi bi-phone"></i></button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleArtifactSplit()" title="Afficher/Masquer le code"><i class="bi bi-layout-split"></i> Code</button>
-                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="downloadCurrentArtifact()" title="Télécharger en .html"><i class="bi bi-download"></i> .html</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setArtifactViewport('desktop')" title="<?= htmlspecialchars(I18n::t('chat_artifact_desktop')) ?>"><i class="bi bi-laptop"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setArtifactViewport('mobile')" title="<?= htmlspecialchars(I18n::t('chat_artifact_mobile')) ?>"><i class="bi bi-phone"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleArtifactSplit()" title="<?= htmlspecialchars(I18n::t('chat_artifact_toggle_code')) ?>"><i class="bi bi-layout-split"></i> <?= htmlspecialchars(I18n::t('chat_artifact_code')) ?></button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="downloadCurrentArtifact()" title="<?= htmlspecialchars(I18n::t('chat_artifact_download')) ?>"><i class="bi bi-download"></i> .html</button>
                         <button type="button" class="btn-close ms-1" data-bs-dismiss="modal"></button>
                     </div>
                 </div>
@@ -931,7 +931,7 @@ $hljsHref = $theme === 'light'
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-secondary border-opacity-25">
                 <div class="modal-header border-secondary border-opacity-25">
-                    <h6 class="modal-title fw-bold"><i class="bi bi-gpu-card text-success me-2"></i>Pilotage GPU Local</h6>
+                    <h6 class="modal-title fw-bold"><i class="bi bi-gpu-card text-success me-2"></i><?= htmlspecialchars(I18n::t('gpu_modal_title')) ?></h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body small d-flex flex-column gap-3">
@@ -941,14 +941,14 @@ $hljsHref = $theme === 'light'
                             <span id="gpuModalStateBadge" class="badge bg-secondary">...</span>
                         </div>
                         <div class="d-flex justify-content-between text-body-secondary mb-1">
-                            <span>Mémoire VRAM</span>
+                            <span><?= htmlspecialchars(I18n::t('gpu_vram_label')) ?></span>
                             <span id="gpuModalVramText" class="font-monospace fw-semibold">-</span>
                         </div>
                         <div class="progress mb-2" style="height: 8px; background-color: var(--progress-bg);">
                             <div id="gpuModalVramBar" class="progress-bar bg-success" style="width: 0%"></div>
                         </div>
                         <div class="d-flex justify-content-between text-body-secondary">
-                            <span>Modèle actif : <strong id="gpuModalActiveModel" class="text-body">-</strong></span>
+                            <span><?= htmlspecialchars(I18n::t('gpu_active_model')) ?> <strong id="gpuModalActiveModel" class="text-body">-</strong></span>
                             <span><i class="bi bi-thermometer-half me-1"></i><span id="gpuModalTemp">-</span> · GPU <span id="gpuModalUtil">-</span></span>
                         </div>
                         <div id="gpuModalIdleInfo" class="text-body-secondary mt-1 d-none" style="font-size: 0.74rem;"></div>
@@ -956,17 +956,17 @@ $hljsHref = $theme === 'light'
 
                     <div id="gpuControlActions" class="d-flex flex-column gap-2 d-none">
                         <button type="button" class="btn btn-primary btn-sm fw-semibold py-2" onclick="triggerVramAction('preload_qwen4')">
-                            <i class="bi bi-lightning-charge-fill me-1"></i>Décharger Médias &amp; Précharger Qwen4
+                            <i class="bi bi-lightning-charge-fill me-1"></i><?= htmlspecialchars(I18n::t('gpu_preload_qwen4')) ?>
                         </button>
                         <button type="button" class="btn btn-outline-warning btn-sm fw-semibold py-2" onclick="triggerVramAction('unload_all')">
-                            <i class="bi bi-trash3 me-1"></i>Tout décharger (libérer 100 % VRAM)
+                            <i class="bi bi-trash3 me-1"></i><?= htmlspecialchars(I18n::t('gpu_unload_all')) ?>
                         </button>
                         <div id="gpuActionFeedback" class="small text-center d-none"></div>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary border-opacity-25 justify-content-between">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="refreshGpuStatus(true)"><i class="bi bi-arrow-clockwise me-1"></i>Actualiser</button>
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="refreshGpuStatus(true)"><i class="bi bi-arrow-clockwise me-1"></i><?= htmlspecialchars(I18n::t('gpu_refresh')) ?></button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal"><?= htmlspecialchars(I18n::t('ui_close')) ?></button>
                 </div>
             </div>
         </div>
@@ -1207,7 +1207,7 @@ $hljsHref = $theme === 'light'
                         const prevBtn = document.createElement('button');
                         prevBtn.type = 'button';
                         prevBtn.className = 'code-preview-btn';
-                        prevBtn.innerHTML = '<i class="bi bi-eye me-1"></i>Aperçu';
+                        prevBtn.innerHTML = `<i class="bi bi-eye me-1"></i>${escapeHtml(I18N.chat_artifact_preview)}`;
                         prevBtn.onclick = () => openArtifactPreview(codeEl.innerText, isSvg);
                         pre.appendChild(prevBtn);
                     }
@@ -1231,13 +1231,13 @@ $hljsHref = $theme === 'light'
                 bar.className = 'media-chain-bar';
                 bar.innerHTML = `
                     <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size:0.75rem;" onclick="chainGeneratedImage('${escapeHtml(fname)}', 'edit')">
-                        <i class="bi bi-magic me-1"></i>Éditer (FLUX.2)
+                        <i class="bi bi-magic me-1"></i>${escapeHtml(I18N.chat_img_edit)}
                     </button>
                     <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size:0.75rem;" onclick="chainGeneratedImage('${escapeHtml(fname)}', 'video')">
-                        <i class="bi bi-film me-1"></i>Animer (Wan 2.2)
+                        <i class="bi bi-film me-1"></i>${escapeHtml(I18N.chat_img_animate)}
                     </button>
                     <a href="${escapeHtml(src)}" download="${escapeHtml(fname)}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.75rem;">
-                        <i class="bi bi-download me-1"></i>Télécharger
+                        <i class="bi bi-download me-1"></i>${escapeHtml(I18N.chat_img_download)}
                     </a>
                 `;
                 img.insertAdjacentElement('afterend', bar);
@@ -1352,9 +1352,9 @@ $hljsHref = $theme === 'light'
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Erreur compression');
                 if (data.summarized_count > 0) {
-                    alert(`Contexte compressé ! ${data.summarized_count} anciens messages résumés (~${data.tokens_saved_est} tokens économisés à chaque nouvel envoi).`);
+                    alert((I18N.chat_compress_success || 'Context compressed!').replace('{count}', data.summarized_count).replace('{tokens}', data.tokens_saved_est));
                 } else {
-                    alert(data.message || 'Conversation déjà courte.');
+                    alert(data.message || I18N.chat_compress_short);
                 }
             } catch (e) {
                 alert(e.message);
@@ -1474,11 +1474,11 @@ $hljsHref = $theme === 'light'
                                 <div class="user-prompt-text text-body-secondary mt-1 small" style="white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHtml(userPrompt)}</div>
                                 ${attBadges ? `<div class="mt-2 d-flex flex-wrap gap-1">${attBadges}</div>` : ''}
                                 <div class="msg-user-actions d-flex align-items-center flex-wrap gap-1 mt-2">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-copy-user" onclick="copyUserMessage(this)" title="Copier mon message">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-copy-user" onclick="copyUserMessage(this)" title="${escapeHtml(I18N.chat_copy_user_title)}">
                                         <i class="bi bi-copy me-1"></i>${escapeHtml(I18N.card_copy)}
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-reuse-prompt" onclick="reuseUserPrompt(this)" title="Réutiliser ce prompt">
-                                        <i class="bi bi-pencil-square me-1"></i>Réutiliser
+                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-reuse-prompt" onclick="reuseUserPrompt(this)" title="${escapeHtml(I18N.chat_reuse_title)}">
+                                        <i class="bi bi-pencil-square me-1"></i>${escapeHtml(I18N.chat_reuse)}
                                     </button>
                                 </div>
                             </div>
@@ -1506,11 +1506,11 @@ $hljsHref = $theme === 'light'
                                     <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-copy-ai" onclick="copyCardResponse(this)">
                                         <i class="bi bi-copy me-1"></i> ${escapeHtml(I18N.card_copy)}
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-regen-ai" onclick="regenerateFromCard(this)" title="Régénérer la réponse">
-                                        <i class="bi bi-arrow-clockwise me-1"></i>Régénérer
+                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-regen-ai" onclick="regenerateFromCard(this)" title="${escapeHtml(I18N.chat_regenerate_title)}">
+                                        <i class="bi bi-arrow-clockwise me-1"></i>${escapeHtml(I18N.chat_regenerate)}
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-speak-ai" onclick="toggleSpeakResponse(this)" title="Lire à voix haute">
-                                        <i class="bi bi-volume-up me-1"></i>Écouter
+                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-speak-ai" onclick="toggleSpeakResponse(this)" title="${escapeHtml(I18N.chat_listen_title)}">
+                                        <i class="bi bi-volume-up me-1"></i>${escapeHtml(I18N.chat_listen)}
                                     </button>
                                 </div>
                             </div>
@@ -1735,7 +1735,7 @@ $hljsHref = $theme === 'light'
                 btn.classList.remove('btn-primary');
                 btn.classList.add('btn-danger');
                 btn.innerHTML = '<i class="bi bi-stop-fill"></i>';
-                btn.title = 'Stopper la requête';
+                btn.title = I18N.chat_stop_btn;
             } else {
                 btn.classList.remove('btn-danger');
                 btn.classList.add('btn-primary');
@@ -1887,10 +1887,10 @@ $hljsHref = $theme === 'light'
                 clearInterval(statusTimer);
                 if (err.name === 'AbortError') {
                     if (accumulatedText) {
-                        responseBody.innerHTML = renderMarkdown(accumulatedText) + `<div class="text-warning small mt-2"><i class="bi bi-stop-circle me-1"></i>Génération interrompue.</div>`;
+                        responseBody.innerHTML = renderMarkdown(accumulatedText) + `<div class="text-warning small mt-2"><i class="bi bi-stop-circle me-1"></i>${escapeHtml(I18N.chat_stopped)}</div>`;
                         highlightCodeBlocks(responseBody);
                     } else {
-                        responseBody.innerHTML = `<div class="alert alert-warning py-2 small mb-0"><i class="bi bi-stop-circle me-1"></i>Requête annulée par l'utilisateur.</div>`;
+                        responseBody.innerHTML = `<div class="alert alert-warning py-2 small mb-0"><i class="bi bi-stop-circle me-1"></i>${escapeHtml(I18N.chat_cancelled)}</div>`;
                     }
                 } else if (currentConversationId && /failed to fetch|load failed|network|aborted|fetch/i.test(String(err.message || ''))) {
                     // Connexion interrompue (ex: téléphone passé en veille ou changement d'app sur Edge) -> reprise auto sans recharger !
@@ -2287,7 +2287,7 @@ $hljsHref = $theme === 'light'
             const micBtn = document.getElementById('voiceMicBtn');
             const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRec) {
-                alert('La dictée vocale nécessite un navigateur compatible (Chrome / Edge / Safari) en HTTPS ou localhost.');
+                alert(I18N.chat_voice_unsupported);
                 return;
             }
             if (activeRecognition) {
@@ -2338,13 +2338,13 @@ $hljsHref = $theme === 'light'
             }
             if (speakingBtn === btn && window.speechSynthesis.speaking) {
                 window.speechSynthesis.cancel();
-                btn.innerHTML = '<i class="bi bi-volume-up me-1"></i>Écouter';
+                btn.innerHTML = `<i class="bi bi-volume-up me-1"></i>${escapeHtml(I18N.chat_listen)}`;
                 speakingBtn = null;
                 return;
             }
             window.speechSynthesis.cancel();
             if (speakingBtn) {
-                speakingBtn.innerHTML = '<i class="bi bi-volume-up me-1"></i>Écouter';
+                speakingBtn.innerHTML = `<i class="bi bi-volume-up me-1"></i>${escapeHtml(I18N.chat_listen)}`;
                 speakingBtn = null;
             }
             const body = btn.closest('.msg-ai-block')?.querySelector('.ai-response-body')?.cloneNode(true);
@@ -2358,7 +2358,7 @@ $hljsHref = $theme === 'light'
             speakingBtn = btn;
             btn.innerHTML = '<i class="bi bi-stop-circle text-danger me-1"></i>Stop';
             utter.onend = utter.onerror = () => {
-                btn.innerHTML = '<i class="bi bi-volume-up me-1"></i>Écouter';
+                btn.innerHTML = `<i class="bi bi-volume-up me-1"></i>${escapeHtml(I18N.chat_listen)}`;
                 if (speakingBtn === btn) speakingBtn = null;
             };
             window.speechSynthesis.speak(utter);
@@ -2446,7 +2446,7 @@ $hljsHref = $theme === 'light'
             const btn = document.getElementById('webSearchBtn');
             if (btn) {
                 btn.classList.toggle('is-active', webSearchEnabled);
-                btn.title = webSearchEnabled ? 'Recherche Web en direct ACTIVÉE (cliquer pour couper)' : 'Activer la recherche Web en direct';
+                btn.title = webSearchEnabled ? I18N.chat_websearch_on : I18N.chat_websearch_off;
             }
         }
 
@@ -2486,20 +2486,20 @@ $hljsHref = $theme === 'light'
             if (badge) badge.textContent = String(filtered.length);
 
             if (filtered.length === 0) {
-                grid.innerHTML = '<div class="col-12 text-center text-body-secondary py-5">Aucun média généré pour le moment.</div>';
+                grid.innerHTML = `<div class="col-12 text-center text-body-secondary py-5">${escapeHtml(I18N.gallery_empty)}</div>`;
                 return;
             }
 
             grid.innerHTML = filtered.map(it => {
                 const sizeKb = Math.round((it.size || 0) / 1024);
-                const sizeLabel = sizeKb > 1024 ? `${(sizeKb / 1024).toFixed(1)} Mo` : `${sizeKb} Ko`;
+                const sizeLabel = sizeKb > 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
                 const mediaHtml = it.type === 'video'
                     ? `<video class="gallery-thumb" controls muted playsinline preload="metadata" src="${escapeHtml(it.url)}"></video>`
                     : `<img class="gallery-thumb" src="${escapeHtml(it.url)}" alt="${escapeHtml(it.filename)}" loading="lazy" onclick="window.open('${escapeHtml(it.url)}','_blank')">`;
                 const chainBtns = it.type === 'image'
                     ? `
-                        <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size:0.72rem;" onclick="chainGeneratedImage('${escapeHtml(it.filename)}','edit', true)" title="Éditer avec FLUX.2"><i class="bi bi-magic"></i> Éditer</button>
-                        <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size:0.72rem;" onclick="chainGeneratedImage('${escapeHtml(it.filename)}','video', true)" title="Animer avec Wan 2.2"><i class="bi bi-film"></i> Animer</button>
+                        <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size:0.72rem;" onclick="chainGeneratedImage('${escapeHtml(it.filename)}','edit', true)" title="${escapeHtml(I18N.chat_img_edit)}"><i class="bi bi-magic"></i> ${escapeHtml(I18N.chat_img_edit)}</button>
+                        <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" style="font-size:0.72rem;" onclick="chainGeneratedImage('${escapeHtml(it.filename)}','video', true)" title="${escapeHtml(I18N.chat_img_animate)}"><i class="bi bi-film"></i> ${escapeHtml(I18N.chat_img_animate)}</button>
                       `
                     : '';
 
@@ -2519,8 +2519,8 @@ $hljsHref = $theme === 'light'
                                 </div>
                                 <div class="d-flex flex-wrap gap-1 pt-1">
                                     ${chainBtns}
-                                    <a href="${escapeHtml(it.url)}" download="${escapeHtml(it.filename)}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.72rem;" title="Télécharger"><i class="bi bi-download"></i></a>
-                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 ms-auto" style="font-size:0.72rem;" onclick="deleteGalleryMedia('${escapeHtml(it.filename)}')" title="Supprimer"><i class="bi bi-trash3"></i></button>
+                                    <a href="${escapeHtml(it.url)}" download="${escapeHtml(it.filename)}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.72rem;" title="${escapeHtml(I18N.chat_img_download)}"><i class="bi bi-download"></i></a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 ms-auto" style="font-size:0.72rem;" onclick="deleteGalleryMedia('${escapeHtml(it.filename)}')" title="${escapeHtml(I18N.chat_delete)}"><i class="bi bi-trash3"></i></button>
                                 </div>
                             </div>
                         </div>
@@ -2536,7 +2536,7 @@ $hljsHref = $theme === 'light'
         }
 
         async function deleteGalleryMedia(filename) {
-            if (!confirm('Supprimer définitivement ce média du NAS ?')) return;
+            if (!confirm(I18N.gallery_delete_confirm)) return;
             const res = await fetch(`${BASE_URL}/api/media/delete`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -2556,7 +2556,7 @@ $hljsHref = $theme === 'light'
                     body: JSON.stringify({ filename })
                 });
                 const data = await res.json();
-                if (!res.ok || !data.file) throw new Error(data.error || 'Erreur enchaînement média');
+                if (!res.ok || !data.file) throw new Error(data.error || I18N.chat_img_chain_error);
 
                 pendingAttachments.push(data.file);
                 renderPendingAttachments();
@@ -2586,8 +2586,8 @@ $hljsHref = $theme === 'light'
 
                 tx.focus();
                 tx.placeholder = targetMode === 'video'
-                    ? 'Décris le mouvement souhaité pour animer cette image…'
-                    : 'Décris la retouche souhaitée sur cette image…';
+                    ? I18N.chat_img_animate_placeholder
+                    : I18N.chat_img_edit_placeholder;
             } catch (e) {
                 alert(e.message);
             }
@@ -2672,7 +2672,7 @@ $hljsHref = $theme === 'light'
             const item = document.querySelector(`.conv-item[data-id="${convId}"]`);
             if (!item) return;
             const current = item.dataset.folder || '';
-            const chosen = prompt('Dossier / Tag (ex: Code, Images, Perso, Boulot — laisse vide pour retirer) :', current);
+            const chosen = prompt(I18N.chat_folder_prompt, current);
             if (chosen === null) return;
             const clean = chosen.trim().substring(0, 40);
 
@@ -2735,7 +2735,7 @@ $hljsHref = $theme === 'light'
                     list?.classList.add('d-none');
                     resBox?.classList.remove('d-none');
                     if (hits.length === 0) {
-                        resBox.innerHTML = '<div class="text-body-secondary small text-center py-3">Aucun résultat trouvé.</div>';
+                        resBox.innerHTML = `<div class="text-body-secondary small text-center py-3">${escapeHtml(I18N.chat_search_no_results)}</div>`;
                         return;
                     }
                     resBox.innerHTML = hits.map(h => `
@@ -2809,8 +2809,8 @@ $hljsHref = $theme === 'light'
             if (actBox) actBox.classList.toggle('d-none', !data.can_control);
 
             if (!data.online) {
-                if (nameEl) nameEl.textContent = 'Serveur GPU local';
-                if (badgeEl) { badgeEl.className = 'badge bg-danger'; badgeEl.textContent = 'Hors ligne'; }
+                if (nameEl) nameEl.textContent = I18N.gpu_local_server;
+                if (badgeEl) { badgeEl.className = 'badge bg-danger'; badgeEl.textContent = I18N.gpu_status_offline; }
                 if (vramTxt) vramTxt.textContent = '-';
                 if (vramBar) vramBar.style.width = '0%';
                 if (activeEl) activeEl.textContent = '-';
@@ -2827,7 +2827,7 @@ $hljsHref = $theme === 'light'
             if (nameEl) nameEl.textContent = data.gpu?.name || 'NVIDIA GPU';
             if (badgeEl) {
                 badgeEl.className = data.busy ? 'badge bg-warning text-dark' : 'badge bg-success';
-                badgeEl.textContent = data.busy ? 'Génération en cours' : 'En ligne';
+                badgeEl.textContent = data.busy ? I18N.gpu_status_busy : I18N.gpu_status_online;
             }
             if (vramTxt) vramTxt.textContent = `${(usedMb / 1024).toFixed(1)} Go / ${(totalMb / 1024).toFixed(0)} Go (${pct}%)`;
             if (vramBar) {
@@ -2842,7 +2842,7 @@ $hljsHref = $theme === 'light'
                 if (data.idle_remaining_seconds != null) {
                     const mins = Math.floor(data.idle_remaining_seconds / 60);
                     const secs = data.idle_remaining_seconds % 60;
-                    idleEl.textContent = `Retour auto sur Qwen4 dans ${mins}m ${secs}s d'inactivité`;
+                    idleEl.textContent = (I18N.gpu_idle_countdown || '{mins}m {secs}s').replace('{mins}', mins).replace('{secs}', secs);
                     idleEl.classList.remove('d-none');
                 } else {
                     idleEl.classList.add('d-none');
@@ -2861,7 +2861,7 @@ $hljsHref = $theme === 'light'
             const fb = document.getElementById('gpuActionFeedback');
             if (fb) {
                 fb.className = 'small text-center text-info';
-                fb.textContent = 'Commande envoyée au GPU…';
+                fb.textContent = I18N.gpu_cmd_sent;
             }
             try {
                 const res = await fetch(`${BASE_URL}/api/system/vram`, {
@@ -2873,7 +2873,7 @@ $hljsHref = $theme === 'light'
                 if (!res.ok) throw new Error(data.detail || data.error || 'Erreur commande GPU');
                 if (fb) {
                     fb.className = 'small text-center text-success';
-                    fb.textContent = data.message || 'Opération réussie.';
+                    fb.textContent = data.message || I18N.gpu_cmd_success;
                 }
                 setTimeout(() => refreshGpuStatus(false), 1800);
             } catch (e) {
@@ -2919,8 +2919,8 @@ $hljsHref = $theme === 'light'
                 playSoftChime();
                 if ('Notification' in window && Notification.permission === 'granted') {
                     try {
-                        new Notification('Vanill-IA — Génération terminée', {
-                            body: `${modelName} a terminé en ${seconds}s.`,
+                        new Notification(I18N.chat_notif_done_title, {
+                            body: (I18N.chat_notif_done_body || '{model} ({seconds}s)').replace('{model}', modelName).replace('{seconds}', seconds),
                             icon: `${BASE_URL}/assets/icon-192.png`
                         });
                     } catch (e) {}
@@ -2944,7 +2944,7 @@ $hljsHref = $theme === 'light'
                 activeRecovery.responseBody.innerHTML = `
                     <div class="d-flex align-items-center flex-wrap gap-2 text-info small py-1">
                         <span class="spinner-border spinner-border-sm" role="status"></span>
-                        <span>Reprise de la connexion après mise en veille… Récupération de la réponse…</span>
+                        <span>${escapeHtml(I18N.chat_recovery_resuming)}</span>
                         <span class="badge bg-info bg-opacity-25 text-info font-monospace">${sec}s</span>
                     </div>`;
             };
@@ -2958,7 +2958,7 @@ $hljsHref = $theme === 'light'
                 }
                 if ((Date.now() - activeRecovery.startedAt) > maxWaitMs) {
                     clearInterval(activeRecovery.timer);
-                    activeRecovery.responseBody.innerHTML = `<div class="alert alert-warning py-2 small mb-0"><i class="bi bi-wifi-off me-1"></i>Connexion interrompue. <a href="javascript:void(0)" class="alert-link" onclick="loadConversation('${escapeHtml(activeRecovery.conversationId)}')">Actualiser la conversation</a></div>`;
+                    activeRecovery.responseBody.innerHTML = `<div class="alert alert-warning py-2 small mb-0"><i class="bi bi-wifi-off me-1"></i>${escapeHtml(I18N.chat_recovery_interrupted)} <a href="javascript:void(0)" class="alert-link" onclick="loadConversation('${escapeHtml(activeRecovery.conversationId)}')">${escapeHtml(I18N.chat_recovery_reload)}</a></div>`;
                     activeRecovery = null;
                     return;
                 }
