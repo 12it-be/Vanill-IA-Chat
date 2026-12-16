@@ -7,16 +7,40 @@ use VanillIA\Core\Env;
 class WebSearchService
 {
     /**
-     * Effectue une recherche web rapide (SearXNG si configuré dans .env, sinon DuckDuckGo HTML).
+     * Effectue une recherche web rapide avec cascade de priorité :
+     * 1. Tavily API (clé BYOK ou TAVILY_API_KEY)
+     * 2. Brave Search API (clé BYOK ou BRAVE_API_KEY)
+     * 3. SearXNG auto-hébergé (SEARXNG_URL dans .env)
+     * 4. DuckDuckGo HTML gratuit (fallback sans configuration)
+     *
      * Retourne une liste de résultats ['title' => ..., 'url' => ..., 'snippet' => ...].
      */
-    public static function search(string $query, int $maxResults = 6): array
+    public static function search(string $query, int $maxResults = 6, array $byokKeys = []): array
     {
         $query = trim(preg_replace('/\s+/', ' ', $query));
         if ($query === '') {
             return [];
         }
 
+        // 1. Priorité Tavily API
+        $tavilyKey = trim((string)($byokKeys['tavily'] ?? Env::get('TAVILY_API_KEY', '')));
+        if ($tavilyKey !== '') {
+            $results = self::searchTavily($tavilyKey, $query, $maxResults);
+            if (!empty($results)) {
+                return $results;
+            }
+        }
+
+        // 2. Priorité Brave Search API
+        $braveKey = trim((string)($byokKeys['brave'] ?? Env::get('BRAVE_API_KEY', '')));
+        if ($braveKey !== '') {
+            $results = self::searchBrave($braveKey, $query, $maxResults);
+            if (!empty($results)) {
+                return $results;
+            }
+        }
+
+        // 3. SearXNG auto-hébergé
         $searxUrl = trim((string)Env::get('SEARXNG_URL', ''));
         if ($searxUrl !== '') {
             $results = self::searchSearxng($searxUrl, $query, $maxResults);
@@ -25,7 +49,109 @@ class WebSearchService
             }
         }
 
+        // 4. Fallback gratuit DuckDuckGo HTML
         return self::searchDuckDuckGoHtml($query, $maxResults);
+    }
+
+    private static function searchTavily(string $apiKey, string $query, int $maxResults): array
+    {
+        $payload = json_encode([
+            'api_key'        => $apiKey,
+            'query'          => $query,
+            'search_depth'   => 'basic',
+            'max_results'    => $maxResults,
+            'include_answer' => false,
+        ]);
+
+        $ch = curl_init('https://api.tavily.com/search');
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT        => 10,
+            CURLOPT_HTTPHEADER     => [
+                'Content-Type: application/json',
+                'Accept: application/json',
+            ],
+        ]);
+        $raw  = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($raw === false || $code < 200 || $code >= 400) {
+            return [];
+        }
+
+        $data = json_decode($raw, true);
+        if (!is_array($data) || empty($data['results'])) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($data['results'] as $item) {
+            if (count($out) >= $maxResults) {
+                break;
+            }
+            $title = trim(strip_tags((string)($item['title'] ?? '')));
+            $link  = trim((string)($item['url'] ?? ''));
+            $snip  = trim(preg_replace('/\s+/', ' ', strip_tags((string)($item['content'] ?? ''))));
+            if ($link !== '' && $title !== '') {
+                $out[] = [
+                    'title'   => mb_substr($title, 0, 140),
+                    'url'     => $link,
+                    'snippet' => mb_substr($snip, 0, 360),
+                ];
+            }
+        }
+        return $out;
+    }
+
+    private static function searchBrave(string $apiKey, string $query, int $maxResults): array
+    {
+        $url = 'https://api.search.brave.com/res/v1/web/search?q=' . urlencode($query) . '&count=' . max(1, min(10, $maxResults));
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING       => '',
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT        => 10,
+            CURLOPT_HTTPHEADER     => [
+                'Accept: application/json',
+                'X-Subscription-Token: ' . $apiKey,
+            ],
+        ]);
+        $raw  = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($raw === false || $code < 200 || $code >= 400) {
+            return [];
+        }
+
+        $data = json_decode($raw, true);
+        $items = $data['web']['results'] ?? [];
+        if (!is_array($items) || empty($items)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($items as $item) {
+            if (count($out) >= $maxResults) {
+                break;
+            }
+            $title = trim(strip_tags((string)($item['title'] ?? '')));
+            $link  = trim((string)($item['url'] ?? ''));
+            $snip  = trim(preg_replace('/\s+/', ' ', strip_tags((string)($item['description'] ?? ''))));
+            if ($link !== '' && $title !== '') {
+                $out[] = [
+                    'title'   => mb_substr($title, 0, 140),
+                    'url'     => $link,
+                    'snippet' => mb_substr($snip, 0, 360),
+                ];
+            }
+        }
+        return $out;
     }
 
     public static function buildPromptInjection(string $query, array $results): string

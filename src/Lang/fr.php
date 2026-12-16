@@ -375,6 +375,8 @@ return [
     'admin_byok_keep_placeholder' => '•••••••• (laisser vide pour conserver)',
     'admin_byok_revoke_title' => 'Révoquer la clé BYOK',
     'admin_byok_revoke_confirm' => 'Révoquer cette clé BYOK enregistrée ?',
+    'admin_byok_websearch_title' => 'Recherche Web en direct 🌐 (Tavily / Brave — optionnel)',
+    'admin_byok_websearch_hint' => 'Priorité : Tavily → Brave Search → SearXNG (.env) → DuckDuckGo gratuit (serveur local).',
     'admin_dpa_matrix_title' => 'Matrice Souveraineté & DPA :',
     'admin_dpa_local' => 'Local / Pont Privé HTTPS : 100 % souverain, zéro sous-traitant IA tiers.',
     'admin_dpa_vertex' => 'GCP Vertex AI (UE) : DPA Google Cloud, Zero Training.',

@@ -357,6 +357,37 @@ $theme = $theme ?? I18n::getTheme();
                             </div>
                         </div>
 
+                        <div class="border-top border-secondary border-opacity-25 pt-2 mb-3">
+                            <div class="fw-semibold small mb-1"><i class="bi bi-globe2 text-info me-1"></i><?= htmlspecialchars(I18n::t('admin_byok_websearch_title')) ?></div>
+                            <p class="text-body-secondary mb-2" style="font-size: 0.74rem;"><?= htmlspecialchars(I18n::t('admin_byok_websearch_hint')) ?></p>
+                            <div class="row g-2">
+                                <div class="col-sm-6">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="small fw-semibold">Tavily API</label>
+                                        <span class="badge <?= !empty($byokStatus['tavily']) ? 'bg-success bg-opacity-25 text-success' : 'bg-secondary bg-opacity-25 text-body-secondary' ?>"><?= htmlspecialchars(!empty($byokStatus['tavily']) ? I18n::t('admin_byok_saved') : I18n::t('admin_byok_unset')) ?></span>
+                                    </div>
+                                    <div class="input-group input-group-sm">
+                                        <input type="password" id="byokTavily" class="form-control bg-body" placeholder="<?= htmlspecialchars(!empty($byokStatus['tavily']) ? I18n::t('admin_byok_keep_placeholder') : 'tvly-...') ?>">
+                                        <?php if (!empty($byokStatus['tavily'])): ?>
+                                            <button type="button" class="btn btn-outline-danger" onclick="clearByokKey('tavily')" title="<?= htmlspecialchars(I18n::t('admin_byok_revoke_title')) ?>"><i class="bi bi-trash3"></i></button>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="small fw-semibold">Brave Search API</label>
+                                        <span class="badge <?= !empty($byokStatus['brave']) ? 'bg-success bg-opacity-25 text-success' : 'bg-secondary bg-opacity-25 text-body-secondary' ?>"><?= htmlspecialchars(!empty($byokStatus['brave']) ? I18n::t('admin_byok_saved') : I18n::t('admin_byok_unset')) ?></span>
+                                    </div>
+                                    <div class="input-group input-group-sm">
+                                        <input type="password" id="byokBrave" class="form-control bg-body" placeholder="<?= htmlspecialchars(!empty($byokStatus['brave']) ? I18n::t('admin_byok_keep_placeholder') : 'BSA...') ?>">
+                                        <?php if (!empty($byokStatus['brave'])): ?>
+                                            <button type="button" class="btn btn-outline-danger" onclick="clearByokKey('brave')" title="<?= htmlspecialchars(I18n::t('admin_byok_revoke_title')) ?>"><i class="bi bi-trash3"></i></button>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="border-top border-secondary border-opacity-25 pt-2" style="font-size: 0.76rem;">
                             <div class="fw-semibold mb-1"><?= htmlspecialchars(I18n::t('admin_dpa_matrix_title')) ?></div>
                             <div class="text-body-secondary">🟢 <?= htmlspecialchars(I18n::t('admin_dpa_local')) ?></div>
@@ -903,7 +934,9 @@ $theme = $theme ?? I18n::getTheme();
                 notice_text: document.getElementById('gdprNotice').value,
                 byok_google_ai: document.getElementById('byokGoogle').value,
                 byok_openai: document.getElementById('byokOpenai').value,
-                byok_anthropic: document.getElementById('byokAnthropic').value
+                byok_anthropic: document.getElementById('byokAnthropic').value,
+                byok_tavily: document.getElementById('byokTavily').value,
+                byok_brave: document.getElementById('byokBrave').value
             };
             const res = await fetch(`${BASE_URL}/api/admin/gdpr`, {
                 method: 'POST',

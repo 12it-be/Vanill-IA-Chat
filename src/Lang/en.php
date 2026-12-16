@@ -375,6 +375,8 @@ return [
     'admin_byok_keep_placeholder' => '•••••••• (leave blank to keep)',
     'admin_byok_revoke_title' => 'Revoke BYOK key',
     'admin_byok_revoke_confirm' => 'Revoke this saved BYOK key?',
+    'admin_byok_websearch_title' => 'Live Web Search 🌐 (Tavily / Brave — optional)',
+    'admin_byok_websearch_hint' => 'Priority: Tavily → Brave Search → SearXNG (.env) → Free DuckDuckGo (self-hosted).',
     'admin_dpa_matrix_title' => 'Sovereignty & DPA Matrix:',
     'admin_dpa_local' => 'Local / Private HTTPS Bridge: 100% sovereign, zero third-party AI subprocessors.',
     'admin_dpa_vertex' => 'GCP Vertex AI (EU): Google Cloud DPA, Zero Training.',

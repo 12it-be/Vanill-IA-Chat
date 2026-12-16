@@ -647,7 +647,17 @@ class ChatController
         try {
             if ($webSearch && $prompt !== '' && !in_array($model['provider'], ['local_image', 'local_video'], true)) {
                 $this->sendSseEvent('status', ['message' => '🌐 Recherche web en direct…']);
-                $webResults = WebSearchService::search($prompt, 6);
+                $searchKeys = [];
+                try {
+                    $skStmt = $db->query("SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN ('byok_key_tavily', 'byok_key_brave')");
+                    foreach ($skStmt->fetchAll(\PDO::FETCH_KEY_PAIR) ?: [] as $sk => $sv) {
+                        $dec = Security::decrypt((string)$sv);
+                        if (is_string($dec) && trim($dec) !== '') {
+                            $searchKeys[str_replace('byok_key_', '', $sk)] = trim($dec);
+                        }
+                    }
+                } catch (\Throwable $e) {}
+                $webResults = WebSearchService::search($prompt, 6, $searchKeys);
                 if (!empty($webResults)) {
                     $systemPrompt .= "\n\n" . WebSearchService::buildPromptInjection($prompt, $webResults);
                     $this->sendSseEvent('status', ['message' => '🌐 ' . count($webResults) . ' sources trouvées, rédaction en cours…']);

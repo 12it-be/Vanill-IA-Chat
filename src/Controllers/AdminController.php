@@ -80,6 +80,8 @@ class AdminController
             'google_ai' => !empty($allSettings['byok_key_google_ai']),
             'openai'    => !empty($allSettings['byok_key_openai']),
             'anthropic' => !empty($allSettings['byok_key_anthropic']),
+            'tavily'    => !empty($allSettings['byok_key_tavily']),
+            'brave'     => !empty($allSettings['byok_key_brave']),
         ];
 
         $stats = $db->query("
@@ -429,7 +431,7 @@ class AdminController
         $upsert->execute(['gdpr_notice_text', $notice]);
 
         // 2. Clés API BYOK chiffrées AES-256-GCM par fournisseur
-        foreach (['google_ai', 'openai', 'anthropic'] as $prov) {
+        foreach (['google_ai', 'openai', 'anthropic', 'tavily', 'brave'] as $prov) {
             $clearField = 'clear_byok_' . $prov;
             $keyField   = 'byok_' . $prov;
             if (!empty($input[$clearField])) {
