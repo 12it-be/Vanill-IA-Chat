@@ -1870,7 +1870,8 @@ $hljsHref = $theme === 'light'
                                 const txt = (I18N.chat_ws_badge_ok || 'Web Search OK — {count} ({provider})')
                                     .replace('{count}', payload.count)
                                     .replace('{provider}', payload.provider || 'Web');
-                                banner.innerHTML = `<span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 fw-normal"><i class="bi bi-globe2 me-1"></i>${escapeHtml(txt)}</span>`;
+                                const qPart = payload.query ? ` · « ${payload.query} »` : '';
+                                banner.innerHTML = `<span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 fw-normal text-wrap text-start"><i class="bi bi-shield-check me-1"></i>${escapeHtml(txt + qPart)}</span>`;
                             } else {
                                 const msg = payload.has_api
                                     ? (I18N.chat_ws_badge_fail_api || 'Web Search: no results.')

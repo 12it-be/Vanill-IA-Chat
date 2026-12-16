@@ -646,7 +646,7 @@ class ChatController
 
         try {
             if ($webSearch && $prompt !== '' && !in_array($model['provider'], ['local_image', 'local_video'], true)) {
-                $this->sendSseEvent('status', ['message' => '🌐 Recherche web en direct…']);
+                $this->sendSseEvent('status', ['message' => '🛡️ Anonymisation RGPD & recherche web en direct…']);
                 $searchKeys = [];
                 try {
                     $skStmt = $db->query("SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN ('byok_key_tavily', 'byok_key_brave')");
@@ -657,7 +657,7 @@ class ChatController
                         }
                     }
                 } catch (\Throwable $e) {}
-                $searchQuery = WebSearchService::resolveSearchQuery($prompt, $history);
+                $searchQuery = WebSearchService::prepareAnonymizedQuery($prompt, $history, $model);
                 $webMeta = WebSearchService::searchWithMeta($searchQuery, 6, $searchKeys);
                 $webResults = $webMeta['results'];
                 $this->sendSseEvent('web_search', [

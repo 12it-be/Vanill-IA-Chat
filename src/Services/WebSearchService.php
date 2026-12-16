@@ -16,6 +16,120 @@ class WebSearchService
      * Retourne une liste de résultats ['title' => ..., 'url' => ..., 'snippet' => ...].
      */
     /**
+     * Couche 1 RGPD (0 ms, déterministe) : supprime IP, emails, chemins locaux/UNC, clés API et hostnames internes.
+     */
+    public static function scrubSensitiveData(string $text): string
+    {
+        $s = $text;
+        // Clés API / tokens
+        $s = preg_replace('/\b(?:sk-[a-z0-9_-]{10,}|AIza[a-z0-9_-]{15,}|tvly-[a-z0-9_-]{8,}|BSA[a-z0-9_-]{8,})\b/i', '', $s);
+        // Adresses IPv4 (+ port/CIDR éventuel)
+        $s = preg_replace('/\b(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2}|:\d{1,5})?\b/', '', $s);
+        // Emails
+        $s = preg_replace('/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i', '', $s);
+        // Chemins UNC / Windows (\\srv\share ou C:\...)
+        $s = preg_replace('/\\\\\\\\[a-z0-9._-]+\\\\[^\s]+/i', '', $s);
+        $s = preg_replace('/\b[A-Z]:\\\\[^\s]+/i', '', $s);
+        // Noms de serveurs/postes internes typiques (ex: HOFEXsrvweb01, HCAFOPC02, DC01, SRV-SQL01)
+        $s = preg_replace('/\b[A-Z0-9]{2,}(?:srv|dc|pc|vm|sql|app|web|fw|nas|esx|ad)[a-z0-9_-]*\d+[a-z0-9_-]*\b/i', '', $s);
+        $s = preg_replace('/\s+/', ' ', (string)$s);
+        return trim($s);
+    }
+
+    /**
+     * Couche 1 + Couche 2 RGPD :
+     * Demande au modèle local (sans thinking, max 48 tokens) de réécrire la demande en 4–10 mots-clés web
+     * 100 % neutres et anonymisés, puis applique le scrubbing regex en filet de sécurité.
+     */
+    public static function prepareAnonymizedQuery(string $prompt, array $history = [], array $model = []): string
+    {
+        $fallback = self::scrubSensitiveData(self::resolveSearchQuery($prompt, $history));
+        if ($fallback === '') {
+            return '';
+        }
+
+        // Réécriture ultra-rapide sur modèle local (OpenAI-compatible : Qwen4 / llama.cpp / Ollama)
+        if (($model['provider'] ?? '') === 'local') {
+            $cfg = [];
+            if (!empty($model['config_json'])) {
+                $dec = \VanillIA\Core\Security::decrypt((string)$model['config_json']);
+                $cfg = is_string($dec) ? (json_decode($dec, true) ?: []) : [];
+            }
+            $baseUrl = rtrim((string)($cfg['base_url'] ?? Env::get('LOCAL_LLM_URL', '')), '/');
+            $apiKey  = (string)($cfg['api_key'] ?? Env::get('LOCAL_LLM_API_KEY', ''));
+
+            if ($baseUrl !== '') {
+                $endpoint = str_ends_with($baseUrl, '/v1') ? $baseUrl . '/chat/completions' : $baseUrl . '/v1/chat/completions';
+                $recent = array_slice($history, -4);
+                $ctxLines = [];
+                foreach ($recent as $h) {
+                    $r = ($h['role'] ?? 'user') === 'assistant' ? 'Assistant' : 'User';
+                    $c = mb_substr(trim((string)($h['content'] ?? '')), 0, 260);
+                    if ($c !== '') {
+                        $ctxLines[] = "{$r}: {$c}";
+                    }
+                }
+                $ctxText = implode("\n", $ctxLines);
+                if ($ctxText === '') {
+                    $ctxText = "User: " . mb_substr($prompt, 0, 300);
+                }
+
+                $today = date('Y-m-d');
+                $payload = [
+                    'model'       => $model['model_identifier'] ?? 'local',
+                    'temperature' => 0.1,
+                    'max_tokens'  => 48,
+                    'stream'      => false,
+                    'chat_template_kwargs' => ['enable_thinking' => false],
+                    'messages'    => [
+                        [
+                            'role'    => 'system',
+                            'content' => "Date du jour : {$today}. Génère UNIQUEMENT une requête de recherche web courte (4 à 10 mots-clés) pour répondre à la dernière demande de l'utilisateur (en tenant compte du contexte précédent si c'est une relance). RÈGLE RGPD STRICTE : n'inclus JAMAIS de noms de clients, serveurs internes, IP, emails ou chemins locaux. Aucun guillemet, aucune explication, uniquement la requête."
+                        ],
+                        [
+                            'role'    => 'user',
+                            'content' => $ctxText
+                        ],
+                    ],
+                ];
+
+                $headers = ['Content-Type: application/json', 'Accept: application/json'];
+                if ($apiKey !== '') {
+                    $headers[] = 'Authorization: Bearer ' . $apiKey;
+                }
+
+                $ch = curl_init($endpoint);
+                curl_setopt_array($ch, [
+                    CURLOPT_POST           => true,
+                    CURLOPT_POSTFIELDS     => json_encode($payload),
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CONNECTTIMEOUT => 3,
+                    CURLOPT_TIMEOUT        => 6,
+                    CURLOPT_HTTPHEADER     => $headers,
+                ]);
+                $raw  = curl_exec($ch);
+                $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+
+                if ($raw !== false && $code >= 200 && $code < 300) {
+                    $data = json_decode($raw, true);
+                    $rewritten = (string)($data['choices'][0]['message']['content'] ?? '');
+                    // Retire éventuel bloc <think>...</think>
+                    $rewritten = preg_replace('/<think>[\s\S]*?<\/think>/i', '', $rewritten);
+                    $rewritten = trim((string)$rewritten, " \t\n\r\0\x0B\"'«»`");
+                    $rewritten = strtok($rewritten, "\n") ?: '';
+                    $rewritten = self::scrubSensitiveData($rewritten);
+                    if (mb_strlen($rewritten) >= 4 && mb_strlen($rewritten) <= 160) {
+                        return $rewritten;
+                    }
+                }
+            }
+        }
+
+        return $fallback;
+    }
+
+    /**
      * Si l'utilisateur tape une relance courte ("recherche encore une fois", "vérifie", "plus d'infos", "oui vas-y"...),
      * réutilise ou enrichit automatiquement la dernière vraie question utilisateur de l'historique.
      */
