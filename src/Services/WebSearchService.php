@@ -126,11 +126,11 @@ class WebSearchService
                 $rewritten = '';
                 $providerInstance->streamChat(
                     [['role' => 'user', 'content' => $scrubbedCtx]],
-                    $rewriteSystem,
+                    [],
+                    ['system_prompt' => $rewriteSystem, 'temperature' => 0.1, 'max_tokens' => 48],
                     function (string $chunk) use (&$rewritten) {
                         $rewritten .= $chunk;
-                    },
-                    []
+                    }
                 );
                 $rewritten = preg_replace('/<think>[\s\S]*?<\/think>/i', '', $rewritten);
                 $rewritten = trim((string)$rewritten, " \t\n\r\0\x0B\"'«»`");
