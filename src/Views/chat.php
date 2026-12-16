@@ -159,40 +159,81 @@ $hljsHref = $theme === 'light'
         .user-prompt-text, .ai-response-body { font-size: var(--ui-font-size) !important; }
         #sendBtn.btn-primary { background-color: var(--ui-accent) !important; border-color: var(--ui-accent) !important; }
 
-        /* Vibes / Presets */
-        body[data-ui-vibe="oled"] { background-color: #000000 !important; }
-        body[data-ui-vibe="oled"] .exchange-card,
-        body[data-ui-vibe="oled"] .prompt-box,
-        body[data-ui-vibe="oled"] header,
-        body[data-ui-vibe="oled"] footer { background-color: #070709 !important; border-color: rgba(255,255,255,0.1) !important; }
+        /* Vibes / Presets — Mode Sombre */
+        html[data-bs-theme="dark"] body[data-ui-vibe="oled"] { background-color: #000000 !important; }
+        html[data-bs-theme="dark"] body[data-ui-vibe="oled"] .exchange-card,
+        html[data-bs-theme="dark"] body[data-ui-vibe="oled"] .prompt-box,
+        html[data-bs-theme="dark"] body[data-ui-vibe="oled"] header,
+        html[data-bs-theme="dark"] body[data-ui-vibe="oled"] footer { background-color: #070709 !important; border-color: rgba(255,255,255,0.1) !important; }
 
-        body[data-ui-vibe="glass"] {
+        html[data-bs-theme="dark"] body[data-ui-vibe="glass"] {
             background: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 45%),
                         radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.15), transparent 48%),
                         #0b0e17 !important;
         }
-        body[data-ui-vibe="glass"] .exchange-card,
-        body[data-ui-vibe="glass"] .prompt-box {
+        html[data-bs-theme="dark"] body[data-ui-vibe="glass"] .exchange-card,
+        html[data-bs-theme="dark"] body[data-ui-vibe="glass"] .prompt-box {
             background: rgba(24, 29, 44, 0.58) !important;
             backdrop-filter: blur(16px) saturate(140%);
             -webkit-backdrop-filter: blur(16px) saturate(140%);
             border: 1px solid rgba(255,255,255,0.14) !important;
         }
 
-        body[data-ui-vibe="cyber"] {
+        html[data-bs-theme="dark"] body[data-ui-vibe="cyber"] {
             background: radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.1), transparent 50%), #070812 !important;
         }
-        body[data-ui-vibe="cyber"] .exchange-card {
+        html[data-bs-theme="dark"] body[data-ui-vibe="cyber"] .exchange-card {
             background: rgba(13, 17, 32, 0.9) !important;
             border: 1px solid rgba(0, 240, 255, 0.24) !important;
             box-shadow: 0 0 18px rgba(0, 240, 255, 0.06) !important;
         }
 
-        body[data-ui-vibe="terminal"] { background-color: #050a06 !important; font-family: ui-monospace, SFMono-Regular, Consolas, monospace !important; }
-        body[data-ui-vibe="terminal"] .exchange-card,
-        body[data-ui-vibe="terminal"] .prompt-box {
+        html[data-bs-theme="dark"] body[data-ui-vibe="terminal"] { background-color: #050a06 !important; font-family: ui-monospace, SFMono-Regular, Consolas, monospace !important; }
+        html[data-bs-theme="dark"] body[data-ui-vibe="terminal"] .exchange-card,
+        html[data-bs-theme="dark"] body[data-ui-vibe="terminal"] .prompt-box {
             background-color: #08120a !important;
             border: 1px solid rgba(34, 197, 94, 0.32) !important;
+        }
+
+        /* Vibes / Presets — Mode Clair */
+        html[data-bs-theme="light"] body[data-ui-vibe="oled"] { background-color: #ffffff !important; }
+        html[data-bs-theme="light"] body[data-ui-vibe="oled"] .exchange-card,
+        html[data-bs-theme="light"] body[data-ui-vibe="oled"] .prompt-box,
+        html[data-bs-theme="light"] body[data-ui-vibe="oled"] header,
+        html[data-bs-theme="light"] body[data-ui-vibe="oled"] footer { background-color: #ffffff !important; border-color: rgba(15, 23, 42, 0.12) !important; }
+
+        html[data-bs-theme="light"] body[data-ui-vibe="glass"] {
+            background: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.18), transparent 45%),
+                        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.16), transparent 48%),
+                        #eef2f9 !important;
+        }
+        html[data-bs-theme="light"] body[data-ui-vibe="glass"] .exchange-card,
+        html[data-bs-theme="light"] body[data-ui-vibe="glass"] .prompt-box {
+            background: rgba(255, 255, 255, 0.72) !important;
+            backdrop-filter: blur(16px) saturate(140%);
+            -webkit-backdrop-filter: blur(16px) saturate(140%);
+            border: 1px solid rgba(15, 23, 42, 0.12) !important;
+        }
+
+        html[data-bs-theme="light"] body[data-ui-vibe="cyber"] {
+            background: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.14), transparent 52%), #f1f6fd !important;
+        }
+        html[data-bs-theme="light"] body[data-ui-vibe="cyber"] .exchange-card {
+            background: rgba(255, 255, 255, 0.92) !important;
+            border: 1px solid rgba(6, 182, 212, 0.35) !important;
+            box-shadow: 0 4px 18px rgba(6, 182, 212, 0.08) !important;
+        }
+
+        html[data-bs-theme="light"] body[data-ui-vibe="terminal"] { background-color: #f3f8f4 !important; font-family: ui-monospace, SFMono-Regular, Consolas, monospace !important; }
+        html[data-bs-theme="light"] body[data-ui-vibe="terminal"] .exchange-card,
+        html[data-bs-theme="light"] body[data-ui-vibe="terminal"] .prompt-box {
+            background-color: #ffffff !important;
+            border: 1px solid rgba(22, 163, 74, 0.35) !important;
+        }
+
+        html[data-bs-theme="light"] body[data-ui-layout="bubbles"] .msg-user-block,
+        html[data-bs-theme="light"] body[data-ui-layout="bubbles"] .msg-ai-block {
+            border-color: rgba(15, 23, 42, 0.12) !important;
         }
 
         /* Couleurs personnalisées des messages */
@@ -289,10 +330,10 @@ $hljsHref = $theme === 'light'
             animation: uiGlowFlow 2.6s linear infinite;
         }
         body[data-ui-glow="none"] .prompt-glow-wrap.is-generating::before { opacity: 0 !important; }
-        body[data-ui-glow="apple"] .prompt-glow-wrap.is-generating::before {
+        body[data-ui-glow="prism"] .prompt-glow-wrap.is-generating::before {
             background-image: linear-gradient(115deg, #ff2e93, #a855f7, #3b82f6, #06b6d4, #ff9f0a, #ff2e93);
         }
-        body[data-ui-glow="apple"] .prompt-glow-wrap.is-generating {
+        body[data-ui-glow="prism"] .prompt-glow-wrap.is-generating {
             box-shadow: 0 0 24px rgba(168, 85, 247, 0.35), 0 0 12px rgba(59, 130, 246, 0.25);
         }
         body[data-ui-glow="cyber"] .prompt-glow-wrap.is-generating::before {
@@ -717,7 +758,7 @@ $hljsHref = $theme === 'light'
                     <div>
                         <div class="fw-semibold text-body-secondary mb-2">Halo animé pendant la génération</div>
                         <div class="d-flex flex-wrap gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="apple" onclick="setUiPref('glow','apple')">Apple Glow</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="prism" onclick="setUiPref('glow','prism')">Prisme</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="cyber" onclick="setUiPref('glow','cyber')">Cyber Cyan/Rose</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="aurora" onclick="setUiPref('glow','aurora')">Aurora</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary ui-glow-btn" data-glow="sunset" onclick="setUiPref('glow','sunset')">Sunset</button>
@@ -1970,7 +2011,7 @@ $hljsHref = $theme === 'light'
         const UI_STORAGE_KEY = 'vanillia_ui_prefs_v1';
         const DEFAULT_UI_PREFS = {
             vibe: 'default',
-            glow: 'apple',
+            glow: 'prism',
             layout: 'cards',
             userAlign: 'left',
             aiAlign: 'left',
@@ -2011,8 +2052,9 @@ $hljsHref = $theme === 'light'
             const root = document.documentElement;
             const isLight = root.getAttribute('data-bs-theme') === 'light';
 
+            if (uiPrefs.glow === 'apple') uiPrefs.glow = 'prism';
             b.setAttribute('data-ui-vibe', uiPrefs.vibe || 'default');
-            b.setAttribute('data-ui-glow', uiPrefs.glow || 'apple');
+            b.setAttribute('data-ui-glow', uiPrefs.glow || 'prism');
             b.setAttribute('data-ui-layout', uiPrefs.layout || 'cards');
             b.setAttribute('data-ui-user-align', uiPrefs.userAlign || 'left');
             b.setAttribute('data-ui-ai-align', uiPrefs.aiAlign || 'left');
