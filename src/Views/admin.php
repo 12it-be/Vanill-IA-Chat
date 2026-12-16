@@ -338,7 +338,8 @@ $theme = $theme ?? I18n::getTheme();
                             </div>
                             <div class="d-flex gap-1 mb-1">
                                 <select id="byokVertexRegion" class="form-select form-select-sm bg-body" style="max-width: 195px;" title="<?= htmlspecialchars(I18n::t('admin_byok_vertex_region')) ?>">
-                                    <?php $vReg = $byokStatus['vertex_region'] ?? 'europe-west1'; ?>
+                                    <?php $vReg = $byokStatus['vertex_region'] ?? 'eu'; ?>
+                                    <option value="eu" <?= $vReg === 'eu' ? 'selected' : '' ?>>eu (Union Européenne · Gemini 4)</option>
                                     <option value="europe-west1" <?= $vReg === 'europe-west1' ? 'selected' : '' ?>>europe-west1 (BE)</option>
                                     <option value="europe-west9" <?= $vReg === 'europe-west9' ? 'selected' : '' ?>>europe-west9 (FR)</option>
                                     <option value="europe-west4" <?= $vReg === 'europe-west4' ? 'selected' : '' ?>>europe-west4 (NL)</option>
