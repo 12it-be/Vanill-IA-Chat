@@ -38,9 +38,14 @@ class WebSearchService
 
         // 1. Priorité Tavily API
         if ($tavilyKey !== '') {
-            $results = self::searchTavily($tavilyKey, $query, $maxResults);
-            if (!empty($results)) {
-                return ['results' => $results, 'provider' => 'Tavily', 'has_api' => $hasApi];
+            $tavily = self::searchTavily($tavilyKey, $query, $maxResults);
+            if (!empty($tavily['results'])) {
+                return [
+                    'results'  => $tavily['results'],
+                    'answer'   => $tavily['answer'],
+                    'provider' => 'Tavily',
+                    'has_api'  => $hasApi,
+                ];
             }
         }
 
@@ -48,7 +53,7 @@ class WebSearchService
         if ($braveKey !== '') {
             $results = self::searchBrave($braveKey, $query, $maxResults);
             if (!empty($results)) {
-                return ['results' => $results, 'provider' => 'Brave Search', 'has_api' => $hasApi];
+                return ['results' => $results, 'answer' => '', 'provider' => 'Brave Search', 'has_api' => $hasApi];
             }
         }
 
@@ -56,7 +61,7 @@ class WebSearchService
         if ($searxUrl !== '') {
             $results = self::searchSearxng($searxUrl, $query, $maxResults);
             if (!empty($results)) {
-                return ['results' => $results, 'provider' => 'SearXNG', 'has_api' => $hasApi];
+                return ['results' => $results, 'answer' => '', 'provider' => 'SearXNG', 'has_api' => $hasApi];
             }
         }
 
@@ -64,28 +69,42 @@ class WebSearchService
         $ddg = self::searchDuckDuckGoHtml($query, $maxResults);
         return [
             'results'  => $ddg,
+            'answer'   => '',
             'provider' => !empty($ddg) ? 'DuckDuckGo' : 'none',
             'has_api'  => $hasApi,
         ];
     }
 
+    private static function isNewsQuery(string $query): bool
+    {
+        return (bool)preg_match(
+            '/\b(dernier|derni[eè]re|derniers|derni[eè]res|r[eé]cent|r[eé]cente|r[eé]cents|actu|actualit[eé]s?|info|infos|nouvelle|nouvelles|aujourd\'?hui|hier|semaine|mois|ce\s+jour|d[eé]c[eè]s|mort|quitt[eé]|piratage|cyberattaque|cve|latest|recent|news|today|breaking|died|passed\s+away|202[5-9])\b/iu',
+            $query
+        );
+    }
+
     private static function searchTavily(string $apiKey, string $query, int $maxResults): array
     {
-        $payload = json_encode([
+        $isNews = self::isNewsQuery($query);
+        $body = [
             'api_key'        => $apiKey,
             'query'          => $query,
             'search_depth'   => 'basic',
             'max_results'    => $maxResults,
-            'include_answer' => false,
-        ]);
+            'include_answer' => 'basic',
+        ];
+        if ($isNews) {
+            $body['topic'] = 'news';
+            $body['days']  = 45;
+        }
 
         $ch = curl_init('https://api.tavily.com/search');
         curl_setopt_array($ch, [
             CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_POSTFIELDS     => json_encode($body),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 4,
-            CURLOPT_TIMEOUT        => 10,
+            CURLOPT_TIMEOUT        => 12,
             CURLOPT_HTTPHEADER     => [
                 'Content-Type: application/json',
                 'Accept: application/json',
@@ -96,12 +115,12 @@ class WebSearchService
         curl_close($ch);
 
         if ($raw === false || $code < 200 || $code >= 400) {
-            return [];
+            return ['results' => [], 'answer' => ''];
         }
 
         $data = json_decode($raw, true);
         if (!is_array($data) || empty($data['results'])) {
-            return [];
+            return ['results' => [], 'answer' => ''];
         }
 
         $out = [];
@@ -112,20 +131,26 @@ class WebSearchService
             $title = trim(strip_tags((string)($item['title'] ?? '')));
             $link  = trim((string)($item['url'] ?? ''));
             $snip  = trim(preg_replace('/\s+/', ' ', strip_tags((string)($item['content'] ?? ''))));
+            $pub   = trim((string)($item['published_date'] ?? ''));
             if ($link !== '' && $title !== '') {
                 $out[] = [
-                    'title'   => mb_substr($title, 0, 140),
+                    'title'   => mb_substr($title, 0, 160),
                     'url'     => $link,
-                    'snippet' => mb_substr($snip, 0, 360),
+                    'date'    => $pub,
+                    'snippet' => mb_substr($snip, 0, 600),
                 ];
             }
         }
-        return $out;
+        $answer = trim((string)($data['answer'] ?? ''));
+        return ['results' => $out, 'answer' => mb_substr($answer, 0, 900)];
     }
 
     private static function searchBrave(string $apiKey, string $query, int $maxResults): array
     {
         $url = 'https://api.search.brave.com/res/v1/web/search?q=' . urlencode($query) . '&count=' . max(1, min(10, $maxResults));
+        if (self::isNewsQuery($query)) {
+            $url .= '&freshness=pm';
+        }
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
@@ -159,18 +184,20 @@ class WebSearchService
             $title = trim(strip_tags((string)($item['title'] ?? '')));
             $link  = trim((string)($item['url'] ?? ''));
             $snip  = trim(preg_replace('/\s+/', ' ', strip_tags((string)($item['description'] ?? ''))));
+            $pub   = trim((string)($item['page_age'] ?? ($item['age'] ?? '')));
             if ($link !== '' && $title !== '') {
                 $out[] = [
-                    'title'   => mb_substr($title, 0, 140),
+                    'title'   => mb_substr($title, 0, 160),
                     'url'     => $link,
-                    'snippet' => mb_substr($snip, 0, 360),
+                    'date'    => $pub,
+                    'snippet' => mb_substr($snip, 0, 600),
                 ];
             }
         }
         return $out;
     }
 
-    public static function buildPromptInjection(string $query, array $results): string
+    public static function buildPromptInjection(string $query, array $results, string $summaryAnswer = ''): string
     {
         if (empty($results)) {
             return '';
@@ -180,16 +207,23 @@ class WebSearchService
         $lines = [
             "=== RÉSULTATS DE RECHERCHE WEB EN DIRECT ({$today}) ===",
             "Requête : {$query}",
-            "Utilise ces informations récentes pour répondre avec précision et cite les sources pertinentes en Markdown [Titre](URL) :",
+            "Consigne : réponds DIRECTEMENT et factuellement à la question de l'utilisateur en t'appuyant sur ces sources datées (sans poser de questions de clarification inutiles si la réponse figure dans les sources). Cite les sources pertinentes en Markdown [Titre](URL).",
             ""
         ];
 
+        if (trim($summaryAnswer) !== '') {
+            $lines[] = "Synthèse rapide du moteur de recherche : " . trim($summaryAnswer);
+            $lines[] = "";
+        }
+
         foreach ($results as $idx => $r) {
-            $num = $idx + 1;
+            $num   = $idx + 1;
             $title = $r['title'] ?: 'Source';
             $url   = $r['url'] ?: '';
+            $date  = trim((string)($r['date'] ?? ''));
             $snip  = $r['snippet'] ?: '';
-            $lines[] = "[{$num}] {$title} ({$url})";
+            $dateTag = $date !== '' ? " [Publié : {$date}]" : '';
+            $lines[] = "[{$num}] {$title}{$dateTag} ({$url})";
             if ($snip !== '') {
                 $lines[] = "    {$snip}";
             }
