@@ -659,7 +659,7 @@ class ChatController
                 } catch (\Throwable $e) {}
                 $providerForRewrite = null;
                 if (($model['provider'] ?? '') !== 'local') {
-                    try { $providerForRewrite = ProviderFactory::make($model); } catch (\Throwable $e) {}
+                    try { $providerForRewrite = $this->instantiateProvider($model); } catch (\Throwable $e) {}
                 }
                 $searchQuery = WebSearchService::prepareAnonymizedQuery($prompt, $history, $model, $providerForRewrite);
                 $webMeta = WebSearchService::searchWithMeta($searchQuery, 6, $searchKeys);
@@ -777,7 +777,19 @@ class ChatController
         }
 
         // Fallback BYOK centralisé (chiffré AES-256-GCM dans app_settings) si aucune clé spécifique au modèle
-        if (empty($config['api_key']) && in_array($model['provider'], ['google_ai', 'openai', 'anthropic'], true)) {
+        if ($model['provider'] === 'vertex_gemini') {
+            $db = Database::getInstance();
+            $vRows = $db->query("SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN ('byok_key_vertex_sa', 'gdpr_vertex_region')")->fetchAll(\PDO::FETCH_KEY_PAIR) ?: [];
+            if (!empty($vRows['byok_key_vertex_sa'])) {
+                $decSa = Security::decrypt((string)$vRows['byok_key_vertex_sa']);
+                if ($decSa) {
+                    $config['service_account_json'] = trim($decSa);
+                }
+            }
+            if (!empty($vRows['gdpr_vertex_region'])) {
+                $config['region'] = trim((string)$vRows['gdpr_vertex_region']);
+            }
+        } elseif (empty($config['api_key']) && in_array($model['provider'], ['google_ai', 'openai', 'anthropic'], true)) {
             $db = Database::getInstance();
             $stmt = $db->prepare("SELECT setting_value FROM app_settings WHERE setting_key = ? LIMIT 1");
             $stmt->execute(['byok_key_' . $model['provider']]);

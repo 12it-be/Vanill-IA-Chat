@@ -87,6 +87,8 @@ class AdminController
         ];
         $byokStatus = [
             'google_ai' => !empty($allSettings['byok_key_google_ai']),
+            'vertex_sa' => !empty($allSettings['byok_key_vertex_sa']),
+            'vertex_region' => (string)($allSettings['gdpr_vertex_region'] ?? 'europe-west1'),
             'openai'    => !empty($allSettings['byok_key_openai']),
             'anthropic' => !empty($allSettings['byok_key_anthropic']),
             'tavily'    => !empty($allSettings['byok_key_tavily']),
@@ -440,7 +442,13 @@ class AdminController
         $upsert->execute(['gdpr_notice_text', $notice]);
 
         // 2. Clés API BYOK chiffrées AES-256-GCM par fournisseur
-        foreach (['google_ai', 'openai', 'anthropic', 'tavily', 'brave'] as $prov) {
+        if (isset($input['vertex_region'])) {
+            $vReg = preg_replace('/[^a-z0-9-]/', '', strtolower(trim((string)$input['vertex_region'])));
+            if ($vReg === '') $vReg = 'europe-west1';
+            $upsert->execute(['gdpr_vertex_region', $vReg]);
+        }
+
+        foreach (['google_ai', 'vertex_sa', 'openai', 'anthropic', 'tavily', 'brave'] as $prov) {
             $clearField = 'clear_byok_' . $prov;
             $keyField   = 'byok_' . $prov;
             if (!empty($input[$clearField])) {

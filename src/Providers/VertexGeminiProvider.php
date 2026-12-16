@@ -24,26 +24,44 @@ class VertexGeminiProvider implements LLMProviderInterface
 
     public function streamChat(array $messages, array $attachments, array $options, callable $onChunk): array
     {
+        $saJson    = trim((string)($this->config['service_account_json'] ?? ''));
         $projectId = trim((string)($this->config['project_id'] ?? Env::get('VERTEX_PROJECT_ID', '')));
         $region    = trim((string)($this->config['region'] ?? Env::get('VERTEX_REGION', 'europe-west1')));
+        if ($region === '') {
+            $region = 'europe-west1';
+        }
         $keyPath   = trim((string)($this->config['key_path'] ?? Env::get('VERTEX_KEY_PATH', '')));
         $apiKey    = trim((string)($this->config['api_key'] ?? Env::get('GEMINI_API_KEY', '')));
 
-        if ($this->providerType === 'google_ai' || !empty($apiKey)) {
-            if (empty($apiKey)) {
-                throw new RuntimeException("Cle API Google AI Studio manquante. Renseignez-la dans l'Admin ou dans GEMINI_API_KEY.");
+        if ($this->providerType === 'vertex_gemini') {
+            $sa = null;
+            if ($saJson !== '') {
+                $sa = json_decode($saJson, true);
+            } elseif ($keyPath !== '' && file_exists($keyPath)) {
+                $sa = json_decode((string)file_get_contents($keyPath), true);
             }
-            $url = "https://generativelanguage.googleapis.com/v1beta/models/" . $this->modelId . ":streamGenerateContent?alt=sse&key=" . urlencode($apiKey);
-            $headers = ["Content-Type: application/json"];
-        } elseif ($this->providerType === 'vertex_gemini' && !empty($projectId) && !empty($keyPath) && file_exists($keyPath)) {
-            $accessToken = $this->getVertexAccessToken($keyPath);
-            $url = "https://" . $region . "-aiplatform.googleapis.com/v1/projects/" . $projectId . "/locations/" . $region . "/publishers/google/models/" . $this->modelId . ":streamGenerateContent?alt=sse";
+            if (!is_array($sa) || empty($sa['client_email']) || empty($sa['private_key'])) {
+                throw new RuntimeException("Compte de Service GCP Vertex AI manquant ou invalide. Colle le JSON dans Admin → BYOK → GCP Vertex AI (UE).");
+            }
+            if ($projectId === '' && !empty($sa['project_id'])) {
+                $projectId = trim((string)$sa['project_id']);
+            }
+            if ($projectId === '') {
+                throw new RuntimeException("project_id manquant dans le Compte de Service GCP Vertex AI.");
+            }
+            $accessToken = $this->getVertexAccessToken($sa);
+            $host = ($region === 'global') ? 'aiplatform.googleapis.com' : ($region . '-aiplatform.googleapis.com');
+            $url = "https://" . $host . "/v1/projects/" . rawurlencode($projectId) . "/locations/" . rawurlencode($region) . "/publishers/google/models/" . $this->modelId . ":streamGenerateContent?alt=sse";
             $headers = [
                 "Authorization: Bearer " . $accessToken,
                 "Content-Type: application/json"
             ];
         } else {
-            throw new RuntimeException("Configuration Gemini incomplete : cle API Google AI Studio ou compte de service Vertex AI requis.");
+            if (empty($apiKey)) {
+                throw new RuntimeException("Cle API Google AI Studio manquante. Renseignez-la dans Admin → BYOK ou dans GEMINI_API_KEY.");
+            }
+            $url = "https://generativelanguage.googleapis.com/v1beta/models/" . $this->modelId . ":streamGenerateContent?alt=sse&key=" . urlencode($apiKey);
+            $headers = ["Content-Type: application/json"];
         }
 
         $contents = [];
@@ -161,17 +179,16 @@ class VertexGeminiProvider implements LLMProviderInterface
         ];
     }
 
-    private function getVertexAccessToken(string $keyPath): string
+    private function getVertexAccessToken(array $sa): string
     {
-        $cacheFile = __DIR__ . '/../../storage/logs/vertex_token_cache.json';
+        $cacheFile = sys_get_temp_dir() . '/vanillia_vertex_token_' . md5((string)$sa['client_email']) . '.json';
         if (file_exists($cacheFile)) {
-            $cached = json_decode(file_get_contents($cacheFile), true);
+            $cached = json_decode((string)file_get_contents($cacheFile), true);
             if (!empty($cached['access_token']) && ($cached['expires_at'] ?? 0) > time() + 60) {
                 return $cached['access_token'];
             }
         }
 
-        $sa = json_decode(file_get_contents($keyPath), true);
         if (empty($sa['client_email']) || empty($sa['private_key'])) {
             throw new RuntimeException("Fichier JSON Service Account Google invalide.");
         }

@@ -333,6 +333,26 @@ $theme = $theme ?? I18n::getTheme();
 
                         <div class="mb-2">
                             <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="small fw-semibold"><i class="bi bi-shield-check text-success me-1"></i><?= htmlspecialchars(I18n::t('admin_byok_vertex_title')) ?></label>
+                                <span class="badge <?= !empty($byokStatus['vertex_sa']) ? 'bg-success bg-opacity-25 text-success' : 'bg-secondary bg-opacity-25 text-body-secondary' ?>"><?= htmlspecialchars(!empty($byokStatus['vertex_sa']) ? I18n::t('admin_byok_saved') : I18n::t('admin_byok_unset')) ?></span>
+                            </div>
+                            <div class="d-flex gap-1 mb-1">
+                                <select id="byokVertexRegion" class="form-select form-select-sm bg-body" style="max-width: 195px;" title="<?= htmlspecialchars(I18n::t('admin_byok_vertex_region')) ?>">
+                                    <?php $vReg = $byokStatus['vertex_region'] ?? 'europe-west1'; ?>
+                                    <option value="europe-west1" <?= $vReg === 'europe-west1' ? 'selected' : '' ?>>europe-west1 (BE)</option>
+                                    <option value="europe-west9" <?= $vReg === 'europe-west9' ? 'selected' : '' ?>>europe-west9 (FR)</option>
+                                    <option value="europe-west4" <?= $vReg === 'europe-west4' ? 'selected' : '' ?>>europe-west4 (NL)</option>
+                                    <option value="global" <?= $vReg === 'global' ? 'selected' : '' ?>>global</option>
+                                </select>
+                                <?php if (!empty($byokStatus['vertex_sa'])): ?>
+                                    <button type="button" class="btn btn-sm btn-outline-danger ms-auto" onclick="clearByokKey('vertex_sa')" title="<?= htmlspecialchars(I18n::t('admin_byok_revoke_title')) ?>"><i class="bi bi-trash3"></i></button>
+                                <?php endif; ?>
+                            </div>
+                            <textarea id="byokVertexSa" rows="2" class="form-control form-control-sm bg-body font-monospace" style="font-size: 0.72rem;" placeholder="<?= htmlspecialchars(!empty($byokStatus['vertex_sa']) ? I18n::t('admin_byok_keep_placeholder') : I18n::t('admin_byok_vertex_placeholder')) ?>"></textarea>
+                        </div>
+
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
                                 <label class="small fw-semibold">OpenAI (GPT-6.3 / 6.2 / Luna)</label>
                                 <span class="badge <?= !empty($byokStatus['openai']) ? 'bg-success bg-opacity-25 text-success' : 'bg-secondary bg-opacity-25 text-body-secondary' ?>"><?= htmlspecialchars(!empty($byokStatus['openai']) ? I18n::t('admin_byok_saved') : I18n::t('admin_byok_unset')) ?></span>
                             </div>
@@ -932,6 +952,8 @@ $theme = $theme ?? I18n::getTheme();
                 dpa_ref: document.getElementById('gdprDpaRef').value,
                 notice_text: document.getElementById('gdprNotice').value,
                 byok_google_ai: document.getElementById('byokGoogle').value,
+                byok_vertex_sa: document.getElementById('byokVertexSa').value,
+                vertex_region: document.getElementById('byokVertexRegion').value,
                 byok_openai: document.getElementById('byokOpenai').value,
                 byok_anthropic: document.getElementById('byokAnthropic').value,
                 byok_tavily: document.getElementById('byokTavily').value,
