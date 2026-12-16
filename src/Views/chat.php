@@ -419,6 +419,7 @@ $hljsHref = $theme === 'light'
 
             <?php if (!empty($showModelPricing)): ?>
                 <span id="modelPriceBadge" class="badge rounded-pill font-monospace d-none d-sm-inline-flex align-items-center flex-shrink-0" style="font-size:0.72rem;" title="<?= htmlspecialchars(I18n::t('chat_price_tooltip')) ?>"></span>
+                <span id="convCostBadge" class="badge rounded-pill font-monospace d-none bg-secondary bg-opacity-25 text-body border border-secondary border-opacity-25 flex-shrink-0" style="font-size:0.72rem;" title="<?= htmlspecialchars(I18n::t('chat_conv_cost_tooltip')) ?>"></span>
             <?php endif; ?>
 
             <button class="btn btn-sm btn-outline-primary border-0 flex-shrink-0 px-2" onclick="startNewConversation()" title="<?= htmlspecialchars(I18n::t('chat_new_tooltip')) ?>">
@@ -605,11 +606,15 @@ $hljsHref = $theme === 'light'
                 <?php foreach ($conversations as $conv):
                     $isPinned = (int)($conv['is_pinned'] ?? 0) === 1;
                     $folderName = trim((string)($conv['folder'] ?? ''));
+                    $convCredits = (int)($conv['total_credits'] ?? 0);
+                    $convEur = $convCredits / 1000000;
+                    $convEurTxt = $convCredits > 0 ? ($convEur < 0.01 ? number_format($convEur, 4, '.', '') : number_format($convEur, 3, '.', '')) . ' €' : '';
                 ?>
                     <div class="list-group-item list-group-item-action bg-transparent border-0 rounded d-flex justify-content-between align-items-center py-2 px-2 conv-item"
                          data-id="<?= htmlspecialchars($conv['id']) ?>"
                          data-pinned="<?= $isPinned ? '1' : '0' ?>"
                          data-folder="<?= htmlspecialchars($folderName) ?>"
+                         data-credits="<?= $convCredits ?>"
                          data-updated="<?= htmlspecialchars($conv['updated_at'] ?? '') ?>">
                         <div class="d-flex align-items-center text-truncate flex-grow-1 min-w-0 me-1 conv-main-area"
                              role="button"
@@ -618,9 +623,14 @@ $hljsHref = $theme === 'light'
                             <i class="bi <?= $isPinned ? 'bi-pin-angle-fill text-warning' : 'bi-chat-left-text text-body-secondary' ?> me-2 flex-shrink-0 conv-icon"></i>
                             <div class="text-truncate min-w-0">
                                 <div class="text-truncate small conv-title-text" title="<?= htmlspecialchars($conv['title']) ?>"><?= htmlspecialchars($conv['title']) ?></div>
-                                <?php if ($folderName !== ''): ?>
-                                    <span class="badge bg-primary bg-opacity-25 text-primary conv-folder-badge" style="font-size:0.65rem;"><?= htmlspecialchars($folderName) ?></span>
-                                <?php endif; ?>
+                                <div class="d-flex align-items-center gap-1 flex-wrap conv-meta-badges">
+                                    <?php if ($folderName !== ''): ?>
+                                        <span class="badge bg-primary bg-opacity-25 text-primary conv-folder-badge" style="font-size:0.65rem;"><?= htmlspecialchars($folderName) ?></span>
+                                    <?php endif; ?>
+                                    <?php if (!empty($showModelPricing) && $convEurTxt !== ''): ?>
+                                        <span class="badge bg-success bg-opacity-10 text-success font-monospace conv-cost-badge" style="font-size:0.64rem;"><?= htmlspecialchars($convEurTxt) ?></span>
+                                    <?php endif; ?>
+                                </div>
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-1 flex-shrink-0 conv-actions">
@@ -1112,6 +1122,48 @@ $hljsHref = $theme === 'light'
 
         let currentConversationId = '';
         let currentConversationSystemPrompt = '';
+        let currentConversationCredits = 0;
+
+        function formatCreditsEur(credits) {
+            const c = Number(credits || 0);
+            if (c <= 0) return '0 €';
+            const eur = c / 1000000;
+            if (eur < 0.01) return eur.toFixed(4) + ' €';
+            if (eur < 1) return eur.toFixed(3) + ' €';
+            return eur.toFixed(2) + ' €';
+        }
+
+        function updateConversationCostDisplay(totalCredits) {
+            currentConversationCredits = Math.max(0, Number(totalCredits || 0));
+            const badge = document.getElementById('convCostBadge');
+            if (badge) {
+                if (currentConversationCredits > 0) {
+                    badge.textContent = `💬 ${formatCreditsEur(currentConversationCredits)}`;
+                    badge.classList.remove('d-none');
+                } else {
+                    badge.classList.add('d-none');
+                }
+            }
+            if (currentConversationId) {
+                const item = document.querySelector(`.conv-item[data-id="${currentConversationId}"]`);
+                if (item) {
+                    item.dataset.credits = String(currentConversationCredits);
+                    if (currentConversationCredits > 0 && document.getElementById('convCostBadge')) {
+                        let cBadge = item.querySelector('.conv-cost-badge');
+                        if (!cBadge) {
+                            let wrap = item.querySelector('.conv-meta-badges') || item.querySelector('.conv-main-area > div');
+                            if (wrap) {
+                                cBadge = document.createElement('span');
+                                cBadge.className = 'badge bg-success bg-opacity-10 text-success font-monospace conv-cost-badge';
+                                cBadge.style.fontSize = '0.64rem';
+                                wrap.appendChild(cBadge);
+                            }
+                        }
+                        if (cBadge) cBadge.textContent = formatCreditsEur(currentConversationCredits);
+                    }
+                }
+            }
+        }
         let pendingAttachments = [];
         let isStreaming = false;
         let activeAbortController = null;
@@ -1905,6 +1957,9 @@ $hljsHref = $theme === 'light'
                                 bumpConversationInSidebar(currentConversationId, null, aiTs);
                             }
                             updateQuotaDisplay(payload.credits_balance, payload.credits_limit);
+                            if (payload.credits_deducted) {
+                                updateConversationCostDisplay(currentConversationCredits + Number(payload.credits_deducted || 0));
+                            }
                             highlightCodeBlocks(responseBody);
                             const totalSec = Math.round((Date.now() - startedAt) / 1000);
                             if (totalSec >= 8) {
@@ -1970,11 +2025,14 @@ $hljsHref = $theme === 'light'
             document.getElementById('convSystemPromptInput').value = currentConversationSystemPrompt;
 
             const msgs = data.messages || [];
+            let convCreditsSum = 0;
             for (let i = 0; i < msgs.length; i++) {
+                convCreditsSum += Number(msgs[i].credits_deducted || 0);
                 if (msgs[i].role === 'user') {
                     const userText = msgs[i].content;
                     const userDate = msgs[i].created_at || '';
                     const nextMsg = (msgs[i + 1] && msgs[i + 1].role === 'assistant') ? msgs[i + 1] : null;
+                    if (nextMsg) convCreditsSum += Number(nextMsg.credits_deducted || 0);
                     const aiText = nextMsg ? nextMsg.content : '';
                     const aiDate = nextMsg ? (nextMsg.created_at || '') : '';
                     const tokens = nextMsg ? `${(parseInt(nextMsg.tokens_input || 0) + parseInt(nextMsg.tokens_output || 0))} ${I18N.card_tokens}` : '';
@@ -1982,6 +2040,7 @@ $hljsHref = $theme === 'light'
                     if (nextMsg) i++;
                 }
             }
+            updateConversationCostDisplay(convCreditsSum);
             highlightCodeBlocks(container);
         }
 
@@ -2068,6 +2127,7 @@ $hljsHref = $theme === 'light'
         function startNewConversation() {
             currentConversationId = '';
             currentConversationSystemPrompt = '';
+            updateConversationCostDisplay(0);
             highlightActiveConversation('');
             toggleExportButtons(false);
             document.getElementById('cardsContainer').innerHTML = `

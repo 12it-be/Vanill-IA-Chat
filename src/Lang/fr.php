@@ -405,6 +405,7 @@ return [
     'admin_finops_empty' => 'Aucune consommation enregistrée sur les 30 derniers jours.',
     'chat_price_free' => '0 € (Local)',
     'chat_price_tooltip' => 'Tarif du modèle sélectionné : Input / Output par million de tokens',
+    'chat_conv_cost_tooltip' => 'Coût cumulé de cette conversation',
     'admin_gdpr_dpo_label' => 'Contact DPO / Responsable',
     'admin_gdpr_dpa_ref_label' => 'Référence DPA / Registre',
     'admin_gdpr_notice_label' => 'Bandeau d\'avertissement RGPD dans le chat (optionnel)',

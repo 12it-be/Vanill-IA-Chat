@@ -405,6 +405,7 @@ return [
     'admin_finops_empty' => 'No usage recorded over the last 30 days.',
     'chat_price_free' => '€0 (Local)',
     'chat_price_tooltip' => 'Selected model pricing: Input / Output per 1M tokens',
+    'chat_conv_cost_tooltip' => 'Cumulative cost of this conversation',
     'admin_gdpr_dpo_label' => 'DPO / Privacy Contact',
     'admin_gdpr_dpa_ref_label' => 'DPA / Register Reference',
     'admin_gdpr_notice_label' => 'GDPR warning banner in chat (optional)',

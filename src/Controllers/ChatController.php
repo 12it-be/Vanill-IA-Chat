@@ -60,7 +60,14 @@ class ChatController
             $models = $db->query("SELECT id, provider, model_identifier, display_name, min_role, is_default, cost_input_per_1m, cost_output_per_1m FROM ai_models WHERE is_enabled = 1 AND min_role = 'user' ORDER BY is_default DESC, id ASC")->fetchAll();
         }
 
-        $stmtConv = $db->prepare("SELECT id, title, model_id, system_prompt, is_pinned, folder, updated_at FROM conversations WHERE user_id = ? AND is_archived = 0 ORDER BY is_pinned DESC, updated_at DESC LIMIT 80");
+        $stmtConv = $db->prepare("
+            SELECT c.id, c.title, c.model_id, c.system_prompt, c.is_pinned, c.folder, c.updated_at,
+                   COALESCE((SELECT SUM(m.credits_deducted) FROM messages m WHERE m.conversation_id = c.id), 0) AS total_credits
+            FROM conversations c
+            WHERE c.user_id = ? AND c.is_archived = 0
+            ORDER BY c.is_pinned DESC, c.updated_at DESC
+            LIMIT 80
+        ");
         $stmtConv->execute([$user['id']]);
         $conversations = $stmtConv->fetchAll();
 
