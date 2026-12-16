@@ -1950,7 +1950,8 @@ $hljsHref = $theme === 'light'
                         } else if (eventType === 'done') {
                             clearInterval(statusTimer);
                             responseBody.innerHTML = renderMarkdown(accumulatedText);
-                            costLabel.innerHTML += `${payload.tokens_in + payload.tokens_out} ${I18N.card_tokens}`;
+                            const elapsedSec = ((Date.now() - startedAt) / 1000).toFixed(1);
+                            costLabel.innerHTML += `${payload.tokens_in + payload.tokens_out} ${I18N.card_tokens} · ⏱ ${elapsedSec}s`;
                             if (aiTimeEl) {
                                 const aiTs = payload.ai_created_at || nowSqlString();
                                 aiTimeEl.innerHTML = `<i class="bi bi-clock me-1"></i>${escapeHtml(formatMessageDateTime(aiTs))}`;
