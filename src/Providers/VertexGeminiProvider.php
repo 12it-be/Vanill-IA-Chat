@@ -50,7 +50,12 @@ class VertexGeminiProvider implements LLMProviderInterface
                 throw new RuntimeException("project_id manquant dans le Compte de Service GCP Vertex AI.");
             }
             $accessToken = $this->getVertexAccessToken($sa);
-            $host = ($region === 'global') ? 'aiplatform.googleapis.com' : ($region . '-aiplatform.googleapis.com');
+            $host = match ($region) {
+                'global' => 'aiplatform.googleapis.com',
+                'eu'     => 'aiplatform.eu.rep.googleapis.com',
+                'us'     => 'aiplatform.us.rep.googleapis.com',
+                default  => $region . '-aiplatform.googleapis.com',
+            };
             $url = "https://" . $host . "/v1/projects/" . rawurlencode($projectId) . "/locations/" . rawurlencode($region) . "/publishers/google/models/" . $this->modelId . ":streamGenerateContent?alt=sse";
             $headers = [
                 "Authorization: Bearer " . $accessToken,
