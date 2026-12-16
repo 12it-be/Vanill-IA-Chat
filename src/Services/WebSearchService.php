@@ -17,40 +17,56 @@ class WebSearchService
      */
     public static function search(string $query, int $maxResults = 6, array $byokKeys = []): array
     {
+        return self::searchWithMeta($query, $maxResults, $byokKeys)['results'];
+    }
+
+    /**
+     * Même recherche mais retourne aussi le moteur utilisé et si une API/SearXNG était configurée.
+     * ['results' => [...], 'provider' => 'tavily'|'brave'|'searxng'|'duckduckgo'|'none', 'has_api' => bool]
+     */
+    public static function searchWithMeta(string $query, int $maxResults = 6, array $byokKeys = []): array
+    {
         $query = trim(preg_replace('/\s+/', ' ', $query));
         if ($query === '') {
-            return [];
+            return ['results' => [], 'provider' => 'none', 'has_api' => false];
         }
 
-        // 1. Priorité Tavily API
         $tavilyKey = trim((string)($byokKeys['tavily'] ?? Env::get('TAVILY_API_KEY', '')));
+        $braveKey  = trim((string)($byokKeys['brave'] ?? Env::get('BRAVE_API_KEY', '')));
+        $searxUrl  = trim((string)Env::get('SEARXNG_URL', ''));
+        $hasApi    = ($tavilyKey !== '' || $braveKey !== '' || $searxUrl !== '');
+
+        // 1. Priorité Tavily API
         if ($tavilyKey !== '') {
             $results = self::searchTavily($tavilyKey, $query, $maxResults);
             if (!empty($results)) {
-                return $results;
+                return ['results' => $results, 'provider' => 'Tavily', 'has_api' => $hasApi];
             }
         }
 
         // 2. Priorité Brave Search API
-        $braveKey = trim((string)($byokKeys['brave'] ?? Env::get('BRAVE_API_KEY', '')));
         if ($braveKey !== '') {
             $results = self::searchBrave($braveKey, $query, $maxResults);
             if (!empty($results)) {
-                return $results;
+                return ['results' => $results, 'provider' => 'Brave Search', 'has_api' => $hasApi];
             }
         }
 
         // 3. SearXNG auto-hébergé
-        $searxUrl = trim((string)Env::get('SEARXNG_URL', ''));
         if ($searxUrl !== '') {
             $results = self::searchSearxng($searxUrl, $query, $maxResults);
             if (!empty($results)) {
-                return $results;
+                return ['results' => $results, 'provider' => 'SearXNG', 'has_api' => $hasApi];
             }
         }
 
         // 4. Fallback gratuit DuckDuckGo HTML
-        return self::searchDuckDuckGoHtml($query, $maxResults);
+        $ddg = self::searchDuckDuckGoHtml($query, $maxResults);
+        return [
+            'results'  => $ddg,
+            'provider' => !empty($ddg) ? 'DuckDuckGo' : 'none',
+            'has_api'  => $hasApi,
+        ];
     }
 
     private static function searchTavily(string $apiKey, string $query, int $maxResults): array

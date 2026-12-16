@@ -302,6 +302,9 @@ return [
     // Chat Actions, Voice, Web Search, Artifacts, Recovery
     'chat_websearch_on' => 'Live Web Search ON (click to turn off)',
     'chat_websearch_off' => 'Enable live Web Search',
+    'chat_ws_badge_ok' => 'Web Search OK — {count} source(s) ({provider})',
+    'chat_ws_badge_fail_free' => 'Free Web Search (DuckDuckGo) blocked or no results — add a free Tavily or Brave API key in Admin → BYOK.',
+    'chat_ws_badge_fail_api' => 'Web Search: no results found (direct reply).',
     'chat_voice_dictation' => 'Voice dictation',
     'chat_voice_unsupported' => 'Voice dictation requires a compatible browser (Chrome / Edge / Safari) over HTTPS or localhost.',
     'chat_copy_user_title' => 'Copy my message',

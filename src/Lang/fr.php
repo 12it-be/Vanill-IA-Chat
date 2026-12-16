@@ -302,6 +302,9 @@ return [
     // Actions Chat, Vocal, Web Search, Artefacts, Reprise
     'chat_websearch_on' => 'Recherche Web en direct ACTIVÉE (cliquer pour couper)',
     'chat_websearch_off' => 'Activer la recherche Web en direct',
+    'chat_ws_badge_ok' => 'Recherche Web OK — {count} source(s) ({provider})',
+    'chat_ws_badge_fail_free' => 'Recherche Web sans API (DuckDuckGo) bloquée ou sans résultat — configure une clé gratuite Tavily ou Brave dans Admin → BYOK.',
+    'chat_ws_badge_fail_api' => 'Recherche Web : aucun résultat trouvé (réponse directe).',
     'chat_voice_dictation' => 'Dictée vocale',
     'chat_voice_unsupported' => 'La dictée vocale nécessite un navigateur compatible (Chrome / Edge / Safari) en HTTPS ou localhost.',
     'chat_copy_user_title' => 'Copier mon message',

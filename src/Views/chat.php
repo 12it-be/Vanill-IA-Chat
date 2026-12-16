@@ -1861,6 +1861,23 @@ $hljsHref = $theme === 'light'
                                 userTimeEl.innerHTML = `<i class="bi bi-clock me-1"></i>${escapeHtml(formatMessageDateTime(payload.user_created_at))}`;
                             }
                             bumpConversationInSidebar(payload.conversation_id, payload.title, payload.updated_at);
+                        } else if (eventType === 'web_search') {
+                            const existingBadge = responseBody.parentElement?.querySelector('.web-search-status-banner');
+                            if (existingBadge) existingBadge.remove();
+                            const banner = document.createElement('div');
+                            banner.className = 'web-search-status-banner mt-2 mb-1';
+                            if (payload.ok) {
+                                const txt = (I18N.chat_ws_badge_ok || 'Web Search OK — {count} ({provider})')
+                                    .replace('{count}', payload.count)
+                                    .replace('{provider}', payload.provider || 'Web');
+                                banner.innerHTML = `<span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 fw-normal"><i class="bi bi-globe2 me-1"></i>${escapeHtml(txt)}</span>`;
+                            } else {
+                                const msg = payload.has_api
+                                    ? (I18N.chat_ws_badge_fail_api || 'Web Search: no results.')
+                                    : (I18N.chat_ws_badge_fail_free || 'Free Web Search failed — add a Tavily or Brave key in Admin → BYOK.');
+                                banner.innerHTML = `<div class="alert alert-warning py-1 px-2 mb-0 small d-inline-flex align-items-center gap-1" style="font-size:0.78rem;"><i class="bi bi-exclamation-triangle-fill"></i><span>${escapeHtml(msg)}</span></div>`;
+                            }
+                            responseBody.insertAdjacentElement('beforebegin', banner);
                         } else if (eventType === 'status') {
                             currentStatusText = payload.message || currentStatusText;
                             renderWaitingStatus();

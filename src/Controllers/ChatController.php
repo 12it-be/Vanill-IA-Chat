@@ -657,10 +657,17 @@ class ChatController
                         }
                     }
                 } catch (\Throwable $e) {}
-                $webResults = WebSearchService::search($prompt, 6, $searchKeys);
+                $webMeta = WebSearchService::searchWithMeta($prompt, 6, $searchKeys);
+                $webResults = $webMeta['results'];
+                $this->sendSseEvent('web_search', [
+                    'ok'       => !empty($webResults),
+                    'count'    => count($webResults),
+                    'provider' => $webMeta['provider'],
+                    'has_api'  => $webMeta['has_api'],
+                ]);
                 if (!empty($webResults)) {
                     $systemPrompt .= "\n\n" . WebSearchService::buildPromptInjection($prompt, $webResults);
-                    $this->sendSseEvent('status', ['message' => '🌐 ' . count($webResults) . ' sources trouvées, rédaction en cours…']);
+                    $this->sendSseEvent('status', ['message' => '🌐 ' . count($webResults) . ' sources trouvées (' . $webMeta['provider'] . '), rédaction en cours…']);
                 } else {
                     $this->sendSseEvent('status', ['message' => '🌐 Aucun résultat web exploitable, réponse directe…']);
                 }
