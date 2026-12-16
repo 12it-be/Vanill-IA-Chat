@@ -780,8 +780,18 @@ class ChatController
             }
         }
 
+        $effectiveProvider = trim((string)($model['provider'] ?? ''));
+        $lowerId = strtolower(trim((string)($model['model_identifier'] ?? '')));
+        if (in_array($effectiveProvider, ['', 'google_ai', 'vertex_gemini'], true)) {
+            if (str_starts_with($lowerId, 'mistral') || str_starts_with($lowerId, 'codestral')) {
+                $effectiveProvider = 'vertex_mistral';
+            } elseif (str_starts_with($lowerId, 'claude')) {
+                $effectiveProvider = 'vertex_anthropic';
+            }
+        }
+
         // Fallback BYOK centralisé (chiffré AES-256-GCM dans app_settings) si aucune clé spécifique au modèle
-        if (in_array($model['provider'], ['vertex_gemini', 'vertex_anthropic', 'vertex_mistral'], true)) {
+        if (in_array($effectiveProvider, ['vertex_gemini', 'vertex_anthropic', 'vertex_mistral'], true)) {
             $db = Database::getInstance();
             $vRows = $db->query("SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN ('byok_key_vertex_sa', 'gdpr_vertex_region')")->fetchAll(\PDO::FETCH_KEY_PAIR) ?: [];
             if (!empty($vRows['byok_key_vertex_sa'])) {
@@ -793,26 +803,16 @@ class ChatController
             if (!empty($vRows['gdpr_vertex_region'])) {
                 $config['region'] = trim((string)$vRows['gdpr_vertex_region']);
             }
-        } elseif (empty($config['api_key']) && in_array($model['provider'], ['google_ai', 'openai', 'anthropic'], true)) {
+        } elseif (empty($config['api_key']) && in_array($effectiveProvider, ['google_ai', 'openai', 'anthropic'], true)) {
             $db = Database::getInstance();
             $stmt = $db->prepare("SELECT setting_value FROM app_settings WHERE setting_key = ? LIMIT 1");
-            $stmt->execute(['byok_key_' . $model['provider']]);
+            $stmt->execute(['byok_key_' . $effectiveProvider]);
             $encByok = $stmt->fetchColumn();
             if (!empty($encByok)) {
                 $decByok = Security::decrypt((string)$encByok);
                 if ($decByok) {
                     $config['api_key'] = trim($decByok);
                 }
-            }
-        }
-
-        $effectiveProvider = (string)$model['provider'];
-        $lowerId = strtolower((string)($model['model_identifier'] ?? ''));
-        if ($effectiveProvider === 'vertex_gemini') {
-            if (str_starts_with($lowerId, 'mistral') || str_starts_with($lowerId, 'codestral')) {
-                $effectiveProvider = 'vertex_mistral';
-            } elseif (str_starts_with($lowerId, 'claude')) {
-                $effectiveProvider = 'vertex_anthropic';
             }
         }
 
