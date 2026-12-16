@@ -657,7 +657,11 @@ class ChatController
                         }
                     }
                 } catch (\Throwable $e) {}
-                $searchQuery = WebSearchService::prepareAnonymizedQuery($prompt, $history, $model);
+                $providerForRewrite = null;
+                if (($model['provider'] ?? '') !== 'local') {
+                    try { $providerForRewrite = ProviderFactory::make($model); } catch (\Throwable $e) {}
+                }
+                $searchQuery = WebSearchService::prepareAnonymizedQuery($prompt, $history, $model, $providerForRewrite);
                 $webMeta = WebSearchService::searchWithMeta($searchQuery, 6, $searchKeys);
                 $webResults = $webMeta['results'];
                 $this->sendSseEvent('web_search', [

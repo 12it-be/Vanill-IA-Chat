@@ -38,15 +38,32 @@ class WebSearchService
 
     /**
      * Couche 1 + Couche 2 RGPD :
-     * Demande au modèle local (sans thinking, max 48 tokens) de réécrire la demande en 4–10 mots-clés web
-     * 100 % neutres et anonymisés, puis applique le scrubbing regex en filet de sécurité.
+     * Demande au modèle actif (local rapide sans thinking, ou cloud via Provider) de réécrire la demande
+     * en 4–10 mots-clés web 100 % neutres et anonymisés, puis applique le scrubbing regex en filet de sécurité.
      */
-    public static function prepareAnonymizedQuery(string $prompt, array $history = [], array $model = []): string
+    public static function prepareAnonymizedQuery(string $prompt, array $history = [], array $model = [], $providerInstance = null): string
     {
         $fallback = self::scrubSensitiveData(self::resolveSearchQuery($prompt, $history));
         if ($fallback === '') {
             return '';
         }
+
+        $recent = array_slice($history, -4);
+        $ctxLines = [];
+        foreach ($recent as $h) {
+            $r = ($h['role'] ?? 'user') === 'assistant' ? 'Assistant' : 'User';
+            $c = mb_substr(trim((string)($h['content'] ?? '')), 0, 260);
+            if ($c !== '') {
+                $ctxLines[] = "{$r}: {$c}";
+            }
+        }
+        $ctxText = implode("\n", $ctxLines);
+        if ($ctxText === '') {
+            $ctxText = "User: " . mb_substr($prompt, 0, 300);
+        }
+
+        $today = date('Y-m-d');
+        $rewriteSystem = "Date du jour : {$today}. Génère UNIQUEMENT une requête de recherche web courte (4 à 10 mots-clés) pour répondre à la dernière demande de l'utilisateur (en reprenant le sujet de la question précédente si l'utilisateur fait une relance comme 'et maintenant ?', 'réessaie', 'vérifie'). RÈGLE RGPD STRICTE : n'inclus JAMAIS de noms de clients, serveurs internes, IP, emails ou chemins locaux. Aucun guillemet, aucune explication, uniquement la requête.";
 
         // Réécriture ultra-rapide sur modèle local (OpenAI-compatible : Qwen4 / llama.cpp / Ollama)
         if (($model['provider'] ?? '') === 'local') {
@@ -60,21 +77,6 @@ class WebSearchService
 
             if ($baseUrl !== '') {
                 $endpoint = str_ends_with($baseUrl, '/v1') ? $baseUrl . '/chat/completions' : $baseUrl . '/v1/chat/completions';
-                $recent = array_slice($history, -4);
-                $ctxLines = [];
-                foreach ($recent as $h) {
-                    $r = ($h['role'] ?? 'user') === 'assistant' ? 'Assistant' : 'User';
-                    $c = mb_substr(trim((string)($h['content'] ?? '')), 0, 260);
-                    if ($c !== '') {
-                        $ctxLines[] = "{$r}: {$c}";
-                    }
-                }
-                $ctxText = implode("\n", $ctxLines);
-                if ($ctxText === '') {
-                    $ctxText = "User: " . mb_substr($prompt, 0, 300);
-                }
-
-                $today = date('Y-m-d');
                 $payload = [
                     'model'       => $model['model_identifier'] ?? 'local',
                     'temperature' => 0.1,
@@ -82,14 +84,8 @@ class WebSearchService
                     'stream'      => false,
                     'chat_template_kwargs' => ['enable_thinking' => false],
                     'messages'    => [
-                        [
-                            'role'    => 'system',
-                            'content' => "Date du jour : {$today}. Génère UNIQUEMENT une requête de recherche web courte (4 à 10 mots-clés) pour répondre à la dernière demande de l'utilisateur (en tenant compte du contexte précédent si c'est une relance). RÈGLE RGPD STRICTE : n'inclus JAMAIS de noms de clients, serveurs internes, IP, emails ou chemins locaux. Aucun guillemet, aucune explication, uniquement la requête."
-                        ],
-                        [
-                            'role'    => 'user',
-                            'content' => $ctxText
-                        ],
+                        ['role' => 'system', 'content' => $rewriteSystem],
+                        ['role' => 'user',   'content' => $ctxText],
                     ],
                 ];
 
@@ -114,7 +110,6 @@ class WebSearchService
                 if ($raw !== false && $code >= 200 && $code < 300) {
                     $data = json_decode($raw, true);
                     $rewritten = (string)($data['choices'][0]['message']['content'] ?? '');
-                    // Retire éventuel bloc <think>...</think>
                     $rewritten = preg_replace('/<think>[\s\S]*?<\/think>/i', '', $rewritten);
                     $rewritten = trim((string)$rewritten, " \t\n\r\0\x0B\"'«»`");
                     $rewritten = strtok($rewritten, "\n") ?: '';
@@ -123,6 +118,29 @@ class WebSearchService
                         return $rewritten;
                     }
                 }
+            }
+        } elseif ($providerInstance !== null && method_exists($providerInstance, 'streamChat')) {
+            // Réécriture pour modèles cloud (Gemini / Vertex / OpenAI / Anthropic) — on scrub le contexte avant envoi
+            try {
+                $scrubbedCtx = self::scrubSensitiveData($ctxText);
+                $rewritten = '';
+                $providerInstance->streamChat(
+                    [['role' => 'user', 'content' => $scrubbedCtx]],
+                    $rewriteSystem,
+                    function (string $chunk) use (&$rewritten) {
+                        $rewritten .= $chunk;
+                    },
+                    []
+                );
+                $rewritten = preg_replace('/<think>[\s\S]*?<\/think>/i', '', $rewritten);
+                $rewritten = trim((string)$rewritten, " \t\n\r\0\x0B\"'«»`");
+                $rewritten = strtok($rewritten, "\n") ?: '';
+                $rewritten = self::scrubSensitiveData($rewritten);
+                if (mb_strlen($rewritten) >= 4 && mb_strlen($rewritten) <= 160) {
+                    return $rewritten;
+                }
+            } catch (\Throwable $e) {
+                // Fallback silencieux
             }
         }
 
@@ -141,7 +159,7 @@ class WebSearchService
         }
 
         $isFollowUp = mb_strlen($clean) < 75 && (bool)preg_match(
-            '/^(re-?cherche|cherche|r[eé]essaie|retry|again|encore|oui|yes|ok|go|vas-y|confirme|v[eé]rifie|recoupe|plus d\'?infos?|d[eé]taille|approfondis|tu peux|peux-tu|fais)/iu',
+            '/^(re-?cherche|cherche|r[eé]essaie|essaie|retry|again|encore|et\s+maintenant|maintenant|et\s+l[aà]|oui|yes|ok|go|vas-y|confirme|v[eé]rifie|recoupe|plus d\'?infos?|d[eé]taille|approfondis|tu peux|tu as acc[eè]s|peux-tu|fais)/iu',
             $clean
         );
 
