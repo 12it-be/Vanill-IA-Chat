@@ -458,6 +458,28 @@ $hljsHref = $theme === 'light'
             border-left: 2px solid #ffc107 !important;
             background-color: var(--pinned-bg) !important;
         }
+
+        /* Sidebar historique épinglée / ancrée (Desktop >= 992px) */
+        @media (min-width: 992px) {
+            body[data-sidebar-pinned="1"] {
+                padding-left: 300px;
+                transition: padding-left 0.2s ease;
+            }
+            body[data-sidebar-pinned="1"] #sidebarHistory {
+                transform: none !important;
+                visibility: visible !important;
+                width: 300px !important;
+                border-right: 1px solid var(--card-border) !important;
+                box-shadow: none !important;
+                z-index: 1020;
+            }
+            body[data-sidebar-pinned="1"] .offcanvas-backdrop {
+                display: none !important;
+            }
+            body[data-sidebar-pinned="1"] #sidebarHistory .btn-close {
+                display: none !important;
+            }
+        }
     </style>
 </head>
 <body class="d-flex flex-column">
@@ -467,7 +489,7 @@ $hljsHref = $theme === 'light'
 
         <!-- Partie Gauche : Menu Historique + Logo + Modèle + Bouton Nouveau -->
         <div class="d-flex align-items-center gap-1 gap-sm-2 min-w-0 flex-grow-1">
-            <button class="btn btn-sm btn-outline-secondary border-0 flex-shrink-0" data-bs-toggle="offcanvas" data-bs-target="#sidebarHistory" title="<?= htmlspecialchars(I18n::t('chat_history')) ?>">
+            <button type="button" id="sidebarToggleBtn" class="btn btn-sm btn-outline-secondary border-0 flex-shrink-0" onclick="toggleSidebarDrawer()" title="<?= htmlspecialchars(I18n::t('chat_history')) ?>">
                 <i class="bi bi-layout-sidebar fs-5"></i>
             </button>
 
@@ -645,11 +667,16 @@ $hljsHref = $theme === 'light'
     <!-- SIDEBAR OFFCANVAS -->
     <div class="offcanvas offcanvas-start bg-body" tabindex="-1" id="sidebarHistory" style="width: 320px;">
         <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
-            <h6 class="offcanvas-title fw-bold mb-0">Vanill-<span class="text-primary">IA</span> Chat — <?= htmlspecialchars(I18n::t('chat_conversations')) ?></h6>
-            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+            <h6 class="offcanvas-title fw-bold mb-0 text-truncate">Vanill-<span class="text-primary">IA</span> Chat</h6>
+            <div class="d-flex align-items-center gap-1 ms-auto flex-shrink-0">
+                <button type="button" id="sidebarPinBtn" class="btn btn-sm btn-outline-secondary border-0 d-none d-lg-inline-flex align-items-center justify-content-center" onclick="toggleSidebarPin()" title="<?= htmlspecialchars(I18n::t('chat_sidebar_pin')) ?>">
+                    <i class="bi bi-pin-angle"></i>
+                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+            </div>
         </div>
         <div class="offcanvas-body d-flex flex-column p-2">
-            <button class="btn btn-primary btn-sm w-100 mb-2 fw-semibold py-2" onclick="startNewConversation()" data-bs-dismiss="offcanvas">
+            <button class="btn btn-primary btn-sm w-100 mb-2 fw-semibold py-2" onclick="startNewConversation()">
                 <i class="bi bi-plus-circle me-1"></i> <?= htmlspecialchars(I18n::t('chat_new_full')) ?>
             </button>
 
@@ -2152,11 +2179,7 @@ $hljsHref = $theme === 'light'
             highlightActiveConversation(convId);
             toggleExportButtons(true);
 
-            const offcanvasEl = document.getElementById('sidebarHistory');
-            if (offcanvasEl) {
-                const instance = bootstrap.Offcanvas.getInstance(offcanvasEl);
-                if (instance) instance.hide();
-            }
+            closeSidebarIfUnpinned();
 
             const container = document.getElementById('cardsContainer');
             container.innerHTML = '';
@@ -2270,6 +2293,7 @@ $hljsHref = $theme === 'light'
         }
 
         function startNewConversation() {
+            closeSidebarIfUnpinned();
             currentConversationId = '';
             currentConversationSystemPrompt = '';
             updateConversationCostDisplay(0);
@@ -2405,7 +2429,8 @@ $hljsHref = $theme === 'light'
             showVoice: true,
             showActions: true,
             focusMode: false,
-            notifyDone: true
+            notifyDone: true,
+            sidebarPinned: false
         };
 
         const SERVER_UI_PREFS = <?= json_encode(!empty($user['preferred_ui_json']) ? json_decode($user['preferred_ui_json'], true) : null) ?>;
@@ -2519,8 +2544,68 @@ $hljsHref = $theme === 'light'
             document.querySelectorAll('.user-avatar-slot').forEach(el => { el.innerHTML = userAvHtml; });
             document.querySelectorAll('.ai-avatar-slot').forEach(el => { el.innerHTML = aiAvHtml; });
 
+            applySidebarPinState();
             syncUiModalControls();
         }
+
+        function isSidebarDocked() {
+            return !!uiPrefs.sidebarPinned && window.innerWidth >= 992;
+        }
+
+        function closeSidebarIfUnpinned() {
+            if (isSidebarDocked()) return;
+            const offcanvasEl = document.getElementById('sidebarHistory');
+            if (offcanvasEl) {
+                const instance = bootstrap.Offcanvas.getInstance(offcanvasEl);
+                if (instance) instance.hide();
+            }
+        }
+
+        function applySidebarPinState() {
+            const docked = isSidebarDocked();
+            document.body.setAttribute('data-sidebar-pinned', docked ? '1' : '0');
+            const offcanvasEl = document.getElementById('sidebarHistory');
+            if (docked && offcanvasEl) {
+                const instance = bootstrap.Offcanvas.getInstance(offcanvasEl);
+                if (instance) {
+                    try { instance.hide(); } catch (e) {}
+                }
+                offcanvasEl.classList.remove('show', 'hiding', 'showing');
+                document.querySelectorAll('.offcanvas-backdrop').forEach(el => el.remove());
+                document.body.style.overflow = '';
+                document.body.style.paddingRight = '';
+            }
+            const pinBtn = document.getElementById('sidebarPinBtn');
+            if (pinBtn) {
+                pinBtn.innerHTML = docked
+                    ? '<i class="bi bi-pin-angle-fill text-primary"></i>'
+                    : '<i class="bi bi-pin-angle"></i>';
+                pinBtn.title = docked ? (I18N.chat_sidebar_unpin || 'Unpin') : (I18N.chat_sidebar_pin || 'Pin');
+            }
+            const toggleBtn = document.getElementById('sidebarToggleBtn');
+            if (toggleBtn) {
+                toggleBtn.classList.toggle('text-primary', docked);
+            }
+        }
+
+        function toggleSidebarPin() {
+            setUiPref('sidebarPinned', !uiPrefs.sidebarPinned);
+        }
+
+        function toggleSidebarDrawer() {
+            if (isSidebarDocked()) {
+                setUiPref('sidebarPinned', false);
+                return;
+            }
+            const offcanvasEl = document.getElementById('sidebarHistory');
+            if (offcanvasEl) {
+                bootstrap.Offcanvas.getOrCreateInstance(offcanvasEl).toggle();
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (typeof applySidebarPinState === 'function') applySidebarPinState();
+        });
 
         function syncUiModalControls() {
             document.querySelectorAll('.ui-vibe-btn').forEach(btn => {
