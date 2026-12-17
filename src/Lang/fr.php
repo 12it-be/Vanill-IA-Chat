@@ -239,6 +239,16 @@ return [
     'chat_sidebar_pin' => 'Épingler l\'historique (garder ouvert)',
     'chat_sidebar_unpin' => 'Détacher l\'historique',
     'chat_folder_prompt' => 'Dossier / Tag (ex: Code, Images, Perso, Boulot — laisse vide pour retirer) :',
+    'folder_modal_title' => 'Étiquettes & Classement',
+    'folder_modal_existing' => 'Sélection rapide',
+    'folder_modal_new_placeholder' => 'Nouvelle étiquette (ex: Client, Projet...)',
+    'folder_modal_apply' => 'Appliquer',
+    'folder_modal_remove' => 'Retirer l\'étiquette',
+    'folder_modal_delete_tag_title' => 'Retirer cette étiquette de toutes les conversations',
+    'delete_modal_title' => 'Supprimer la conversation',
+    'delete_modal_desc' => 'Cette action est définitive. Voulez-vous vraiment supprimer cette conversation ?',
+    'delete_modal_cancel' => 'Annuler',
+    'delete_modal_confirm' => 'Supprimer',
 
     // Studio UI 2030
     'ui_modal_title' => 'Apparence & Personnalisation UI',

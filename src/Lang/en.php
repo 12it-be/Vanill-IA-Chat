@@ -239,6 +239,16 @@ return [
     'chat_sidebar_pin' => 'Pin history sidebar (keep open)',
     'chat_sidebar_unpin' => 'Unpin history sidebar',
     'chat_folder_prompt' => 'Folder / Tag (e.g. Code, Images, Personal, Work — leave empty to clear):',
+    'folder_modal_title' => 'Tags & Organization',
+    'folder_modal_existing' => 'Quick select',
+    'folder_modal_new_placeholder' => 'New tag (e.g. Client, Project...)',
+    'folder_modal_apply' => 'Apply',
+    'folder_modal_remove' => 'Remove tag',
+    'folder_modal_delete_tag_title' => 'Remove this tag from all conversations',
+    'delete_modal_title' => 'Delete conversation',
+    'delete_modal_desc' => 'This action cannot be undone. Are you sure you want to delete this conversation?',
+    'delete_modal_cancel' => 'Cancel',
+    'delete_modal_confirm' => 'Delete',
 
     // Studio UI 2030
     'ui_modal_title' => 'Appearance & UI Customization',

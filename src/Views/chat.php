@@ -1043,6 +1043,53 @@ $hljsHref = $theme === 'light'
         </div>
     </div>
 
+    <!-- MODALE ÉTIQUETTES & CLASSEMENT -->
+    <div class="modal fade" id="folderTagModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-secondary border-opacity-25">
+                <div class="modal-header border-secondary border-opacity-25 py-2">
+                    <h6 class="modal-title fw-bold mb-0"><i class="bi bi-tags text-primary me-2"></i><?= htmlspecialchars(I18n::t('folder_modal_title')) ?></h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body small d-flex flex-column gap-3">
+                    <div id="folderModalConvTitle" class="text-body-secondary text-truncate fw-semibold"></div>
+                    <div>
+                        <div class="text-body-secondary mb-2" style="font-size:0.75rem;"><?= htmlspecialchars(I18n::t('folder_modal_existing')) ?></div>
+                        <div id="folderModalTagsList" class="d-flex flex-wrap gap-2"></div>
+                    </div>
+                    <form class="input-group input-group-sm" onsubmit="event.preventDefault(); applyNewFolderTag();">
+                        <input type="text" id="folderModalNewInput" class="form-control bg-body-tertiary border-secondary border-opacity-25" maxlength="40" placeholder="<?= htmlspecialchars(I18n::t('folder_modal_new_placeholder')) ?>">
+                        <button type="submit" class="btn btn-primary fw-semibold"><i class="bi bi-plus-lg me-1"></i><?= htmlspecialchars(I18n::t('folder_modal_apply')) ?></button>
+                    </form>
+                </div>
+                <div class="modal-footer border-secondary border-opacity-25 py-2 justify-content-between">
+                    <button type="button" id="folderModalClearBtn" class="btn btn-sm btn-outline-danger d-none" onclick="saveFolderTagForConv('')"><i class="bi bi-x-circle me-1"></i><?= htmlspecialchars(I18n::t('folder_modal_remove')) ?></button>
+                    <button type="button" class="btn btn-sm btn-secondary ms-auto" data-bs-dismiss="modal"><?= htmlspecialchars(I18n::t('ui_close')) ?></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE CONFIRMATION SUPPRESSION -->
+    <div class="modal fade" id="deleteConvModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-danger border-opacity-25">
+                <div class="modal-header border-secondary border-opacity-25 py-2">
+                    <h6 class="modal-title fw-bold text-danger mb-0"><i class="bi bi-trash3 me-2"></i><?= htmlspecialchars(I18n::t('delete_modal_title')) ?></h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body small">
+                    <p class="text-body-secondary mb-2"><?= htmlspecialchars(I18n::t('delete_modal_desc')) ?></p>
+                    <div id="deleteModalConvTitle" class="p-2 rounded bg-body-tertiary border border-secondary border-opacity-25 fw-semibold text-truncate"></div>
+                </div>
+                <div class="modal-footer border-secondary border-opacity-25 py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal"><?= htmlspecialchars(I18n::t('delete_modal_cancel')) ?></button>
+                    <button type="button" id="deleteModalConfirmBtn" class="btn btn-sm btn-danger fw-semibold" onclick="confirmDeleteConversation()"><i class="bi bi-trash3 me-1"></i><?= htmlspecialchars(I18n::t('delete_modal_confirm')) ?></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODALE GALERIE MÉDIAS -->
     <div class="modal fade" id="mediaGalleryModal" tabindex="-1">
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
@@ -1762,8 +1809,9 @@ $hljsHref = $theme === 'light'
             const pinBtnCls = isPinned ? 'text-warning' : 'text-body-secondary';
             const pinIconCls = isPinned ? 'bi-pin-fill' : 'bi-pin-angle';
             const pinTitle = isPinned ? I18N.chat_unpin : I18N.chat_pin;
-            const folderBtnCls = folder ? 'text-primary' : 'text-body-secondary';
-            const folderBadge = folder ? `<span class="badge bg-primary bg-opacity-25 text-primary conv-folder-badge" style="font-size:0.65rem;">${escapeHtml(folder)}</span>` : '';
+            const normFolder = normalizeFolderTag(folder);
+            const folderBtnCls = normFolder ? 'text-primary' : 'text-body-secondary';
+            const folderBadge = normFolder ? `<span class="badge bg-primary bg-opacity-25 text-primary conv-folder-badge" style="font-size:0.65rem;">${escapeHtml(displayFolderLabel(normFolder))}</span>` : '';
 
             return `
                 <div class="d-flex align-items-center text-truncate flex-grow-1 min-w-0 me-1 conv-main-area"
@@ -2284,11 +2332,27 @@ $hljsHref = $theme === 'light'
             }
         }
 
-        async function deleteConversation(convId, event) {
-            event.stopPropagation();
-            if (!confirm(I18N.chat_delete_confirm)) return;
+        let pendingDeleteConvId = '';
+
+        function deleteConversation(convId, event) {
+            if (event) event.stopPropagation();
+            pendingDeleteConvId = convId;
+            const item = document.querySelector(`.conv-item[data-id="${convId}"]`);
+            const title = item?.querySelector('.conv-title-text')?.textContent?.trim() || 'Conversation';
+            const titleEl = document.getElementById('deleteModalConvTitle');
+            if (titleEl) titleEl.textContent = title;
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteConvModal')).show();
+        }
+
+        async function confirmDeleteConversation() {
+            const convId = pendingDeleteConvId;
+            if (!convId) return;
+            pendingDeleteConvId = '';
+            const modalEl = document.getElementById('deleteConvModal');
+            bootstrap.Modal.getInstance(modalEl)?.hide();
             await fetch(`${BASE_URL}/api/conversations/${convId}/delete`, { method: 'POST' });
             document.querySelector(`.conv-item[data-id="${convId}"]`)?.remove();
+            rebuildFolderFilterBar();
             if (currentConversationId === convId) startNewConversation();
         }
 
@@ -3130,33 +3194,154 @@ $hljsHref = $theme === 'light'
             setTimeout(() => URL.revokeObjectURL(url), 2000);
         }
 
-        // === RECHERCHE GLOBALE & DOSSIERS SIDEBAR ===
+        // === RECHERCHE GLOBALE & DOSSIERS / ÉTIQUETTES SIDEBAR ===
+        const BUILTIN_FOLDERS = ['Code', 'Images', 'Perso', 'Boulot'];
         let activeFolderFilter = '';
         let convSearchTimer = null;
+        let folderModalConvId = '';
+
+        function normalizeFolderTag(raw) {
+            const s = String(raw || '').trim().replace(/\s+/g, ' ').substring(0, 40);
+            if (!s) return '';
+            const low = s.toLowerCase();
+            if (low === 'code') return 'Code';
+            if (low === 'images' || low === 'image') return 'Images';
+            if (low === 'perso' || low === 'personal') return 'Perso';
+            if (low === 'boulot' || low === 'work') return 'Boulot';
+            return s;
+        }
+
+        function displayFolderLabel(canonical) {
+            const norm = normalizeFolderTag(canonical);
+            if (norm === 'Code') return I18N.chat_folder_code || 'Code';
+            if (norm === 'Images') return I18N.chat_folder_images || 'Images';
+            if (norm === 'Perso') return I18N.chat_folder_personal || 'Perso';
+            if (norm === 'Boulot') return I18N.chat_folder_work || 'Boulot';
+            return norm;
+        }
+
+        function getAllKnownTags() {
+            const map = new Map();
+            BUILTIN_FOLDERS.forEach(t => map.set(t.toLowerCase(), t));
+            document.querySelectorAll('#conversationList .conv-item').forEach(item => {
+                const norm = normalizeFolderTag(item.dataset.folder || '');
+                if (norm && !map.has(norm.toLowerCase())) {
+                    map.set(norm.toLowerCase(), norm);
+                }
+            });
+            return Array.from(map.values());
+        }
+
+        function rebuildFolderFilterBar() {
+            document.querySelectorAll('#conversationList .conv-item').forEach(item => {
+                const norm = normalizeFolderTag(item.dataset.folder || '');
+                item.dataset.folder = norm;
+                const badge = item.querySelector('.conv-folder-badge');
+                if (badge && norm) {
+                    badge.textContent = displayFolderLabel(norm);
+                }
+            });
+
+            const bar = document.getElementById('folderFilterBar');
+            if (!bar) return;
+            const tags = getAllKnownTags();
+            if (activeFolderFilter && !tags.some(t => t.toLowerCase() === activeFolderFilter.toLowerCase())) {
+                activeFolderFilter = '';
+            }
+            bar.innerHTML = '';
+
+            const allBtn = document.createElement('button');
+            allBtn.type = 'button';
+            allBtn.className = `btn btn-sm ${activeFolderFilter === '' ? 'btn-primary' : 'btn-outline-secondary'} folder-pill`;
+            allBtn.dataset.folderFilter = '';
+            allBtn.textContent = I18N.chat_folder_all || 'Tous';
+            allBtn.onclick = () => filterByFolder('');
+            bar.appendChild(allBtn);
+
+            tags.forEach(tag => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isActive = activeFolderFilter.toLowerCase() === tag.toLowerCase();
+                btn.className = `btn btn-sm ${isActive ? 'btn-primary' : 'btn-outline-secondary'} folder-pill`;
+                btn.dataset.folderFilter = tag;
+                btn.textContent = displayFolderLabel(tag);
+                btn.onclick = () => filterByFolder(tag);
+                bar.appendChild(btn);
+            });
+
+            filterByFolder(activeFolderFilter);
+        }
 
         function filterByFolder(folder) {
-            activeFolderFilter = folder || '';
+            activeFolderFilter = normalizeFolderTag(folder);
             document.querySelectorAll('#folderFilterBar .folder-pill').forEach(btn => {
-                const active = (btn.dataset.folderFilter || '') === activeFolderFilter;
+                const f = normalizeFolderTag(btn.dataset.folderFilter || '');
+                const active = f.toLowerCase() === activeFolderFilter.toLowerCase();
                 btn.classList.toggle('btn-primary', active);
                 btn.classList.toggle('btn-outline-secondary', !active);
             });
             document.querySelectorAll('#conversationList .conv-item').forEach(item => {
-                const f = item.dataset.folder || '';
+                const f = normalizeFolderTag(item.dataset.folder || '');
                 const show = !activeFolderFilter || f.toLowerCase() === activeFolderFilter.toLowerCase();
                 item.classList.toggle('d-none', !show);
                 item.classList.toggle('d-flex', show);
             });
         }
 
-        async function assignConversationFolder(convId, event) {
+        function assignConversationFolder(convId, event) {
             if (event) event.stopPropagation();
             const item = document.querySelector(`.conv-item[data-id="${convId}"]`);
             if (!item) return;
-            const current = item.dataset.folder || '';
-            const chosen = prompt(I18N.chat_folder_prompt, current);
-            if (chosen === null) return;
-            const clean = chosen.trim().substring(0, 40);
+            folderModalConvId = convId;
+            const title = item.querySelector('.conv-title-text')?.textContent?.trim() || 'Conversation';
+            const titleEl = document.getElementById('folderModalConvTitle');
+            if (titleEl) titleEl.textContent = title;
+            const input = document.getElementById('folderModalNewInput');
+            if (input) input.value = '';
+            renderFolderModalTags(normalizeFolderTag(item.dataset.folder || ''));
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('folderTagModal')).show();
+        }
+
+        function renderFolderModalTags(currentTag) {
+            const list = document.getElementById('folderModalTagsList');
+            const clearBtn = document.getElementById('folderModalClearBtn');
+            if (clearBtn) clearBtn.classList.toggle('d-none', !currentTag);
+            if (!list) return;
+
+            const tags = getAllKnownTags();
+            list.innerHTML = '';
+            tags.forEach(tag => {
+                const isBuiltIn = BUILTIN_FOLDERS.includes(tag);
+                const isSelected = currentTag.toLowerCase() === tag.toLowerCase();
+                const group = document.createElement('div');
+                group.className = 'btn-group btn-group-sm';
+
+                const pickBtn = document.createElement('button');
+                pickBtn.type = 'button';
+                pickBtn.className = `btn ${isSelected ? 'btn-primary' : 'btn-outline-secondary'} rounded-pill${isBuiltIn ? '' : ' rounded-end-0'}`;
+                pickBtn.innerHTML = `${isSelected ? '<i class="bi bi-check2 me-1"></i>' : ''}${escapeHtml(displayFolderLabel(tag))}`;
+                pickBtn.onclick = () => saveFolderTagForConv(tag);
+                group.appendChild(pickBtn);
+
+                if (!isBuiltIn) {
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'btn btn-outline-danger rounded-pill rounded-start-0 px-2';
+                    delBtn.title = I18N.folder_modal_delete_tag_title || 'Remove tag';
+                    delBtn.innerHTML = '<i class="bi bi-x"></i>';
+                    delBtn.onclick = (e) => { e.stopPropagation(); deleteCustomTagEverywhere(tag); };
+                    group.appendChild(delBtn);
+                }
+                list.appendChild(group);
+            });
+        }
+
+        async function saveFolderTagForConv(rawTag) {
+            const convId = folderModalConvId;
+            if (!convId) return;
+            const item = document.querySelector(`.conv-item[data-id="${convId}"]`);
+            if (!item) return;
+            const clean = normalizeFolderTag(rawTag);
 
             const res = await fetch(`${BASE_URL}/api/conversations/${convId}/folder`, {
                 method: 'POST',
@@ -3167,25 +3352,41 @@ $hljsHref = $theme === 'light'
             item.dataset.folder = clean;
             const title = item.querySelector('.conv-title-text')?.textContent || 'Conversation';
             item.innerHTML = buildSidebarItemHtml(convId, title, item.dataset.pinned === '1', clean);
-            ensureCustomFolderPill(clean);
-            filterByFolder(activeFolderFilter);
+            rebuildFolderFilterBar();
+            bootstrap.Modal.getInstance(document.getElementById('folderTagModal'))?.hide();
         }
 
-        function ensureCustomFolderPill(folder) {
-            if (!folder) return;
-            const bar = document.getElementById('folderFilterBar');
-            if (!bar) return;
-            const exists = Array.from(bar.querySelectorAll('.folder-pill')).some(b => (b.dataset.folderFilter || '').toLowerCase() === folder.toLowerCase());
-            if (!exists) {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'btn btn-sm btn-outline-secondary folder-pill';
-                btn.dataset.folderFilter = folder;
-                btn.textContent = folder;
-                btn.onclick = () => filterByFolder(folder);
-                bar.appendChild(btn);
-            }
+        function applyNewFolderTag() {
+            const input = document.getElementById('folderModalNewInput');
+            const val = (input?.value || '').trim();
+            if (!val) return;
+            saveFolderTagForConv(val);
         }
+
+        async function deleteCustomTagEverywhere(tag) {
+            const targetLow = normalizeFolderTag(tag).toLowerCase();
+            if (!targetLow) return;
+            const matching = Array.from(document.querySelectorAll('#conversationList .conv-item'))
+                .filter(it => normalizeFolderTag(it.dataset.folder || '').toLowerCase() === targetLow);
+            for (const item of matching) {
+                const cid = item.dataset.id;
+                const res = await fetch(`${BASE_URL}/api/conversations/${cid}/folder`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ folder: '' })
+                });
+                if (res.ok) {
+                    item.dataset.folder = '';
+                    const title = item.querySelector('.conv-title-text')?.textContent || 'Conversation';
+                    item.innerHTML = buildSidebarItemHtml(cid, title, item.dataset.pinned === '1', '');
+                }
+            }
+            rebuildFolderFilterBar();
+            const curItem = document.querySelector(`.conv-item[data-id="${folderModalConvId}"]`);
+            renderFolderModalTags(normalizeFolderTag(curItem?.dataset.folder || ''));
+        }
+
+        rebuildFolderFilterBar();
 
         function clearConversationSearch() {
             const inp = document.getElementById('convSearchInput');
