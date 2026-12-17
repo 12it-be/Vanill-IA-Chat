@@ -705,12 +705,15 @@ $hljsHref = $theme === 'light'
                     $convCredits = (int)($conv['total_credits'] ?? 0);
                     $convEur = $convCredits / 1000000;
                     $convEurTxt = $convCredits > 0 ? ($convEur < 0.01 ? number_format($convEur, 4, '.', '') : number_format($convEur, 3, '.', '')) . ' €' : '';
+                    $convCreatedRaw = (string)($conv['created_at'] ?? '');
+                    $convCreatedTxt = $convCreatedRaw !== '' ? date($lang === 'en' ? 'Y-m-d' : 'd/m/y', strtotime($convCreatedRaw)) : '';
                 ?>
                     <div class="list-group-item list-group-item-action bg-transparent border-0 rounded d-flex justify-content-between align-items-center py-2 px-2 conv-item"
                          data-id="<?= htmlspecialchars($conv['id']) ?>"
                          data-pinned="<?= $isPinned ? '1' : '0' ?>"
                          data-folder="<?= htmlspecialchars($folderName) ?>"
                          data-credits="<?= $convCredits ?>"
+                         data-created="<?= htmlspecialchars($convCreatedRaw) ?>"
                          data-updated="<?= htmlspecialchars($conv['updated_at'] ?? '') ?>">
                         <div class="d-flex align-items-center text-truncate flex-grow-1 min-w-0 me-1 conv-main-area"
                              role="button"
@@ -720,6 +723,9 @@ $hljsHref = $theme === 'light'
                             <div class="text-truncate min-w-0">
                                 <div class="text-truncate small conv-title-text" title="<?= htmlspecialchars($conv['title']) ?>"><?= htmlspecialchars($conv['title']) ?></div>
                                 <div class="d-flex align-items-center gap-1 flex-wrap conv-meta-badges">
+                                    <?php if ($convCreatedTxt !== ''): ?>
+                                        <span class="text-body-secondary conv-date-badge" style="font-size:0.64rem;" title="<?= htmlspecialchars($convCreatedRaw) ?>"><?= htmlspecialchars($convCreatedTxt) ?></span>
+                                    <?php endif; ?>
                                     <?php if ($folderName !== ''): ?>
                                         <span class="badge bg-primary bg-opacity-25 text-primary conv-folder-badge" style="font-size:0.65rem;"><?= htmlspecialchars($folderName) ?></span>
                                     <?php endif; ?>
@@ -1804,14 +1810,33 @@ $hljsHref = $theme === 'light'
             return card;
         }
 
-        function buildSidebarItemHtml(id, title, isPinned = false, folder = '') {
+        function formatShortConvDate(rawDate) {
+            if (!rawDate) return '';
+            const d = new Date(String(rawDate).replace(' ', 'T'));
+            if (isNaN(d.getTime())) return '';
+            const pad = n => String(n).padStart(2, '0');
+            if (CURRENT_LANG === 'en') {
+                return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            }
+            return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${String(d.getFullYear()).slice(-2)}`;
+        }
+
+        function buildSidebarItemHtml(id, title, isPinned = false, folder = '', createdAt = null, credits = null) {
+            const existingEl = document.querySelector(`.conv-item[data-id="${id}"]`);
+            const rawCreated = createdAt !== null ? createdAt : (existingEl?.dataset.created || '');
+            const numCredits = credits !== null ? Number(credits || 0) : Number(existingEl?.dataset.credits || 0);
+            const shortDate = formatShortConvDate(rawCreated);
+            const showPricing = !!document.getElementById('convCostBadge');
+
             const iconCls = isPinned ? 'bi-pin-angle-fill text-warning' : 'bi-chat-left-text text-body-secondary';
             const pinBtnCls = isPinned ? 'text-warning' : 'text-body-secondary';
             const pinIconCls = isPinned ? 'bi-pin-fill' : 'bi-pin-angle';
             const pinTitle = isPinned ? I18N.chat_unpin : I18N.chat_pin;
             const normFolder = normalizeFolderTag(folder);
             const folderBtnCls = normFolder ? 'text-primary' : 'text-body-secondary';
+            const dateBadge = shortDate ? `<span class="text-body-secondary conv-date-badge" style="font-size:0.64rem;" title="${escapeHtml(rawCreated)}">${escapeHtml(shortDate)}</span>` : '';
             const folderBadge = normFolder ? `<span class="badge bg-primary bg-opacity-25 text-primary conv-folder-badge" style="font-size:0.65rem;">${escapeHtml(displayFolderLabel(normFolder))}</span>` : '';
+            const costBadge = (showPricing && numCredits > 0) ? `<span class="badge bg-success bg-opacity-10 text-success font-monospace conv-cost-badge" style="font-size:0.64rem;">${escapeHtml(formatCreditsEur(numCredits))}</span>` : '';
 
             return `
                 <div class="d-flex align-items-center text-truncate flex-grow-1 min-w-0 me-1 conv-main-area"
@@ -1821,7 +1846,9 @@ $hljsHref = $theme === 'light'
                     <i class="bi ${iconCls} me-2 flex-shrink-0 conv-icon"></i>
                     <div class="text-truncate min-w-0">
                         <div class="text-truncate small conv-title-text" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
-                        ${folderBadge}
+                        <div class="d-flex align-items-center gap-1 flex-wrap conv-meta-badges">
+                            ${dateBadge}${folderBadge}${costBadge}
+                        </div>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-1 flex-shrink-0 conv-actions">
@@ -1881,8 +1908,10 @@ $hljsHref = $theme === 'light'
                 item.dataset.id = convId;
                 item.dataset.pinned = '0';
                 item.dataset.folder = '';
+                item.dataset.credits = '0';
+                item.dataset.created = ts;
                 item.dataset.updated = ts;
-                item.innerHTML = buildSidebarItemHtml(convId, title, false, '');
+                item.innerHTML = buildSidebarItemHtml(convId, title, false, '', ts, 0);
                 list.prepend(item);
             } else if (item) {
                 item.dataset.updated = ts;

@@ -61,7 +61,7 @@ class ChatController
         }
 
         $stmtConv = $db->prepare("
-            SELECT c.id, c.title, c.model_id, c.system_prompt, c.is_pinned, c.folder, c.updated_at,
+            SELECT c.id, c.title, c.model_id, c.system_prompt, c.is_pinned, c.folder, c.created_at, c.updated_at,
                    COALESCE((SELECT SUM(m.credits_deducted) FROM messages m WHERE m.conversation_id = c.id), 0) AS total_credits
             FROM conversations c
             WHERE c.user_id = ? AND c.is_archived = 0
