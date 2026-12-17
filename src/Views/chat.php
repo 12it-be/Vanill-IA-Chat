@@ -722,7 +722,8 @@ $hljsHref = $theme === 'light'
     </main>
 
     <!-- FOOTER -->
-    <footer class="p-2 p-sm-3 chat-container">
+    <footer class="w-100 px-2 px-sm-3 py-2 py-sm-3">
+        <div class="chat-container">
         <div id="attachmentPreview" class="d-flex flex-wrap gap-2 mb-2 d-none"></div>
 
         <!-- Panneau Studio Médias (auto-affiché pour les modèles Image / Vidéo) -->
@@ -802,6 +803,7 @@ $hljsHref = $theme === 'light'
                 <i class="bi bi-shield-check text-success me-1"></i><?= htmlspecialchars($gdprNotice) ?>
             </div>
         <?php endif; ?>
+        </div>
     </footer>
 
     <!-- MODALE PERSONNALISATION UI 2030 -->
