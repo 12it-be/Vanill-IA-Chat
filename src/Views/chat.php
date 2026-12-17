@@ -240,6 +240,36 @@ $hljsHref = $theme === 'light'
         .msg-user-block { border-radius: 12px; padding: 10px 12px; background: var(--ui-user-bg); transition: background .2s; }
         .msg-ai-block { border-radius: 12px; padding: 10px 12px; background: var(--ui-ai-bg); transition: background .2s; }
 
+        /* Avatars personnalisés (icônes / emojis / image uploadée) */
+        .chat-avatar-box {
+            width: 32px;
+            height: 32px;
+            padding: 0 !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            font-size: 0.95rem;
+            line-height: 1;
+        }
+        .chat-avatar-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .avatar-preset-btn {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            line-height: 1;
+        }
+
         /* Mode Bulles (Messenger / WhatsApp) */
         body[data-ui-layout="bubbles"] .exchange-card {
             background: transparent !important;
@@ -883,6 +913,51 @@ $hljsHref = $theme === 'light'
                                 <span class="ui-swatch" style="background:#f97316" onclick="setUiPref('accent','#f97316')"></span>
                                 <span class="ui-swatch" style="background:#ec4899" onclick="setUiPref('accent','#ec4899')"></span>
                                 <input type="color" id="uiAccentPicker" class="form-control form-control-color form-control-sm" value="#0d6efd" oninput="setUiPref('accent', this.value)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4b. Avatars (Vous & IA) -->
+                    <div class="pt-2 border-top border-secondary border-opacity-25">
+                        <div class="fw-semibold text-body-secondary mb-2"><i class="bi bi-person-badge me-1"></i><?= htmlspecialchars(I18n::t('ui_avatars_label')) ?></div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <span class="fw-semibold"><?= htmlspecialchars(I18n::t('ui_avatar_user')) ?></span>
+                                    <div id="uiUserAvatarPreview" class="badge bg-primary bg-opacity-25 text-primary rounded-circle chat-avatar-box"></div>
+                                </div>
+                                <div class="d-flex align-items-center gap-1 flex-wrap mb-2">
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="user" data-avatar-val="" title="<?= htmlspecialchars(I18n::t('ui_avatar_default')) ?>" onclick="setUiPref('userAvatar','')"><i class="bi bi-person-fill"></i></button>
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="user" data-avatar-val="🧑‍💻" onclick="setUiPref('userAvatar','🧑‍💻')">🧑‍💻</button>
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="user" data-avatar-val="🚀" onclick="setUiPref('userAvatar','🚀')">🚀</button>
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="user" data-avatar-val="⚡" onclick="setUiPref('userAvatar','⚡')">⚡</button>
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="user" data-avatar-val="🦊" onclick="setUiPref('userAvatar','🦊')">🦊</button>
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="user" data-avatar-val="🕶️" onclick="setUiPref('userAvatar','🕶️')">🕶️</button>
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="user" data-avatar-val="👑" onclick="setUiPref('userAvatar','👑')">👑</button>
+                                </div>
+                                <input type="file" id="uiUserAvatarFile" accept="image/*" class="d-none" onchange="handleAvatarUpload('user', this)">
+                                <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 w-100" onclick="document.getElementById('uiUserAvatarFile').click()">
+                                    <i class="bi bi-upload me-1"></i><?= htmlspecialchars(I18n::t('ui_avatar_upload')) ?>
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <span class="fw-semibold"><?= htmlspecialchars(I18n::t('ui_avatar_ai')) ?></span>
+                                    <div id="uiAiAvatarPreview" class="badge bg-info bg-opacity-25 text-info rounded-circle chat-avatar-box"></div>
+                                </div>
+                                <div class="d-flex align-items-center gap-1 flex-wrap mb-2">
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="ai" data-avatar-val="" title="<?= htmlspecialchars(I18n::t('ui_avatar_default')) ?>" onclick="setUiPref('aiAvatar','')"><i class="bi bi-stars"></i></button>
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="ai" data-avatar-val="🤖" onclick="setUiPref('aiAvatar','🤖')">🤖</button>
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="ai" data-avatar-val="🧠" onclick="setUiPref('aiAvatar','🧠')">🧠</button>
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="ai" data-avatar-val="🛸" onclick="setUiPref('aiAvatar','🛸')">🛸</button>
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="ai" data-avatar-val="🔮" onclick="setUiPref('aiAvatar','🔮')">🔮</button>
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="ai" data-avatar-val="🦉" onclick="setUiPref('aiAvatar','🦉')">🦉</button>
+                                    <button type="button" class="btn btn-outline-secondary avatar-preset-btn ui-avatar-preset" data-avatar-type="ai" data-avatar-val="✨" onclick="setUiPref('aiAvatar','✨')">✨</button>
+                                </div>
+                                <input type="file" id="uiAiAvatarFile" accept="image/*" class="d-none" onchange="handleAvatarUpload('ai', this)">
+                                <button type="button" class="btn btn-sm btn-outline-info py-1 px-2 w-100" onclick="document.getElementById('uiAiAvatarFile').click()">
+                                    <i class="bi bi-upload me-1"></i><?= htmlspecialchars(I18n::t('ui_avatar_upload')) ?>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -1538,7 +1613,7 @@ $hljsHref = $theme === 'light'
                 <div class="card-full-body">
                     <div class="msg-user-block d-flex align-items-start justify-content-between gap-2 mb-3 pb-3 border-bottom border-secondary border-opacity-10">
                         <div class="msg-user-row d-flex align-items-start gap-2 flex-grow-1" style="min-width: 0;">
-                            <div class="badge bg-primary bg-opacity-25 text-primary rounded-circle p-2 flex-shrink-0"><i class="bi bi-person-fill"></i></div>
+                            <div class="badge bg-primary bg-opacity-25 text-primary rounded-circle flex-shrink-0 chat-avatar-box user-avatar-slot">${renderAvatarInner(uiPrefs.userAvatar, 'user')}</div>
                             <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
                                 <div class="msg-user-meta d-flex align-items-center flex-wrap gap-2">
                                     <span class="small fw-bold">${escapeHtml(I18N.card_you)}</span>
@@ -1565,7 +1640,7 @@ $hljsHref = $theme === 'light'
 
                     <div class="msg-ai-block">
                         <div class="msg-ai-row d-flex align-items-start gap-2">
-                            <div class="badge bg-info bg-opacity-25 text-info rounded-circle p-2 flex-shrink-0"><i class="bi bi-stars"></i></div>
+                            <div class="badge bg-info bg-opacity-25 text-info rounded-circle flex-shrink-0 chat-avatar-box ai-avatar-slot">${renderAvatarInner(uiPrefs.aiAvatar, 'ai')}</div>
                             <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
                                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
                                     <div class="d-flex align-items-center flex-wrap gap-2">
@@ -2262,6 +2337,8 @@ $hljsHref = $theme === 'light'
             fontSize: '0.9rem',
             userBg: '',
             aiBg: '',
+            userAvatar: '',
+            aiAvatar: '',
             accent: '#0d6efd',
             showCopyUser: true,
             showCopyAi: true,
@@ -2290,6 +2367,52 @@ $hljsHref = $theme === 'light'
 
         let uiPrefs = loadInitialUiPrefs();
         let uiSaveTimer = null;
+
+        function renderAvatarInner(val, type) {
+            const v = (typeof val === 'string') ? val.trim() : '';
+            if (v.startsWith('data:image/')) {
+                return `<img src="${escapeHtml(v)}" class="chat-avatar-img" alt="">`;
+            }
+            if (v) {
+                return `<span style="font-size:1rem;line-height:1;">${escapeHtml(v)}</span>`;
+            }
+            return `<i class="bi ${type === 'user' ? 'bi-person-fill' : 'bi-stars'}"></i>`;
+        }
+
+        function handleAvatarUpload(type, input) {
+            const file = input?.files?.[0];
+            if (!file) return;
+            if (!file.type || !file.type.startsWith('image/')) {
+                input.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const size = 96;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const minDim = Math.min(img.width, img.height);
+                    const sx = (img.width - minDim) / 2;
+                    const sy = (img.height - minDim) / 2;
+                    ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+                    let dataUrl = '';
+                    try {
+                        dataUrl = canvas.toDataURL('image/webp', 0.82);
+                    } catch (e) {}
+                    if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
+                        dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+                    }
+                    setUiPref(type === 'user' ? 'userAvatar' : 'aiAvatar', dataUrl);
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            input.value = '';
+        }
 
         function applyUiPrefs() {
             const b = document.body;
@@ -2337,6 +2460,11 @@ $hljsHref = $theme === 'light'
                 document.querySelectorAll('#cardsContainer .exchange-card.collapsed-view').forEach(c => c.classList.remove('collapsed-view'));
             }
 
+            const userAvHtml = renderAvatarInner(uiPrefs.userAvatar, 'user');
+            const aiAvHtml = renderAvatarInner(uiPrefs.aiAvatar, 'ai');
+            document.querySelectorAll('.user-avatar-slot').forEach(el => { el.innerHTML = userAvHtml; });
+            document.querySelectorAll('.ai-avatar-slot').forEach(el => { el.innerHTML = aiAvHtml; });
+
             syncUiModalControls();
         }
 
@@ -2376,6 +2504,17 @@ $hljsHref = $theme === 'light'
             setChk('uiShowActions', uiPrefs.showActions);
             setChk('uiFocusMode', uiPrefs.focusMode);
             setChk('uiNotifyDone', uiPrefs.notifyDone !== false);
+
+            const uPrev = document.getElementById('uiUserAvatarPreview');
+            if (uPrev) uPrev.innerHTML = renderAvatarInner(uiPrefs.userAvatar, 'user');
+            const aPrev = document.getElementById('uiAiAvatarPreview');
+            if (aPrev) aPrev.innerHTML = renderAvatarInner(uiPrefs.aiAvatar, 'ai');
+            document.querySelectorAll('.ui-avatar-preset').forEach(btn => {
+                const cur = btn.dataset.avatarType === 'user' ? (uiPrefs.userAvatar || '') : (uiPrefs.aiAvatar || '');
+                const active = cur === (btn.dataset.avatarVal || '');
+                btn.classList.toggle('btn-primary', active);
+                btn.classList.toggle('btn-outline-secondary', !active);
+            });
         }
 
         function saveUiPrefsToServer() {

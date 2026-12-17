@@ -95,7 +95,7 @@ class AuthController
         $uiPrefsJson = null;
         if (isset($input['ui_prefs']) && is_array($input['ui_prefs'])) {
             $encoded = json_encode($input['ui_prefs'], JSON_UNESCAPED_UNICODE);
-            if ($encoded !== false && strlen($encoded) <= 4096) {
+            if ($encoded !== false && strlen($encoded) <= 48000) {
                 $uiPrefsJson = $encoded;
             }
         }
