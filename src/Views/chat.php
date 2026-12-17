@@ -308,6 +308,7 @@ $hljsHref = $theme === 'light'
         /* Toggles d'affichage */
         body[data-show-copy-user="0"] .btn-copy-user { display: none !important; }
         body[data-show-copy-ai="0"] .btn-copy-ai { display: none !important; }
+        body[data-show-copy-exchange="0"] .btn-copy-exchange { display: none !important; }
         body[data-show-copy-code="0"] .code-copy-btn { display: none !important; }
         body[data-show-dates="0"] .user-msg-time,
         body[data-show-dates="0"] .ai-msg-time { display: none !important; }
@@ -890,6 +891,7 @@ $hljsHref = $theme === 'light'
                     <div class="row g-2 pt-2 border-top border-secondary border-opacity-25">
                         <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyUser" onchange="setUiPref('showCopyUser', this.checked)"><label class="form-check-label" for="uiShowCopyUser"><?= htmlspecialchars(I18n::t('ui_toggle_copy_user')) ?></label></div></div>
                         <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyAi" onchange="setUiPref('showCopyAi', this.checked)"><label class="form-check-label" for="uiShowCopyAi"><?= htmlspecialchars(I18n::t('ui_toggle_copy_ai')) ?></label></div></div>
+                        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyExchange" onchange="setUiPref('showCopyExchange', this.checked)"><label class="form-check-label" for="uiShowCopyExchange"><?= htmlspecialchars(I18n::t('ui_toggle_copy_exchange')) ?></label></div></div>
                         <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowCopyCode" onchange="setUiPref('showCopyCode', this.checked)"><label class="form-check-label" for="uiShowCopyCode"><?= htmlspecialchars(I18n::t('ui_toggle_copy_code')) ?></label></div></div>
                         <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiAutoCollapse" onchange="setUiPref('autoCollapse', this.checked)"><label class="form-check-label" for="uiAutoCollapse"><?= htmlspecialchars(I18n::t('ui_toggle_auto_collapse')) ?></label></div></div>
                         <div class="col-6"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="uiShowDates" onchange="setUiPref('showDates', this.checked)"><label class="form-check-label" for="uiShowDates"><?= htmlspecialchars(I18n::t('ui_toggle_dates')) ?></label></div></div>
@@ -1579,6 +1581,9 @@ $hljsHref = $theme === 'light'
                                     <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-copy-ai" onclick="copyCardResponse(this)">
                                         <i class="bi bi-copy me-1"></i> ${escapeHtml(I18N.card_copy)}
                                     </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-copy-exchange" onclick="copyExchangePair(this)" title="${escapeHtml(I18N.chat_copy_exchange_title)}">
+                                        <i class="bi bi-files me-1"></i>${escapeHtml(I18N.chat_copy_exchange)}
+                                    </button>
                                     <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-body-secondary py-0 px-2 btn-regen-ai" onclick="regenerateFromCard(this)" title="${escapeHtml(I18N.chat_regenerate_title)}">
                                         <i class="bi bi-arrow-clockwise me-1"></i>${escapeHtml(I18N.chat_regenerate)}
                                     </button>
@@ -2200,6 +2205,23 @@ $hljsHref = $theme === 'light'
             await refreshMemoriesList();
         }
 
+        async function copyExchangePair(btn) {
+            const card = btn.closest('.exchange-card');
+            if (!card) return;
+            const userText = (card.querySelector('.user-prompt-text')?.innerText || '').trim();
+            const modelName = (card.querySelector('.ai-model-label')?.innerText || 'AI').trim();
+            const bodyClone = card.querySelector('.ai-response-body')?.cloneNode(true);
+            let aiText = '';
+            if (bodyClone) {
+                bodyClone.querySelectorAll('.code-copy-btn, .code-preview-btn, .media-chain-bar').forEach(el => el.remove());
+                aiText = bodyClone.innerText.trim();
+            }
+            const combined = `**${I18N.card_you || 'Vous'} :**\n${userText}\n\n**${modelName} :**\n${aiText}`;
+            await copyTextToClipboard(combined);
+            btn.innerHTML = `<i class="bi bi-check2 text-success me-1"></i> ${escapeHtml(I18N.card_copied)}`;
+            setTimeout(() => btn.innerHTML = `<i class="bi bi-files me-1"></i>${escapeHtml(I18N.chat_copy_exchange)}`, 1800);
+        }
+
         async function copyCardResponse(btn) {
             const body = btn.closest('.flex-grow-1').querySelector('.ai-response-body').cloneNode(true);
             body.querySelectorAll('.code-copy-btn, .code-preview-btn, .media-chain-bar').forEach(el => el.remove());
@@ -2243,6 +2265,7 @@ $hljsHref = $theme === 'light'
             accent: '#0d6efd',
             showCopyUser: true,
             showCopyAi: true,
+            showCopyExchange: true,
             showCopyCode: true,
             autoCollapse: true,
             showDates: true,
@@ -2281,6 +2304,7 @@ $hljsHref = $theme === 'light'
             b.setAttribute('data-ui-ai-align', uiPrefs.aiAlign || 'left');
             b.setAttribute('data-show-copy-user', uiPrefs.showCopyUser ? '1' : '0');
             b.setAttribute('data-show-copy-ai', uiPrefs.showCopyAi ? '1' : '0');
+            b.setAttribute('data-show-copy-exchange', uiPrefs.showCopyExchange !== false ? '1' : '0');
             b.setAttribute('data-show-copy-code', uiPrefs.showCopyCode ? '1' : '0');
             b.setAttribute('data-show-dates', uiPrefs.showDates ? '1' : '0');
             b.setAttribute('data-show-tokens', uiPrefs.showTokens ? '1' : '0');
@@ -2342,6 +2366,7 @@ $hljsHref = $theme === 'light'
 
             setChk('uiShowCopyUser', uiPrefs.showCopyUser);
             setChk('uiShowCopyAi', uiPrefs.showCopyAi);
+            setChk('uiShowCopyExchange', uiPrefs.showCopyExchange !== false);
             setChk('uiShowCopyCode', uiPrefs.showCopyCode);
             setChk('uiAutoCollapse', uiPrefs.autoCollapse);
             setChk('uiShowDates', uiPrefs.showDates);
