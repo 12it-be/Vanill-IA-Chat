@@ -101,7 +101,7 @@ $hljsHref = $theme === 'light'
             background-color: var(--input-bg);
             border: 1px solid var(--card-border);
             border-radius: 20px;
-            padding: 8px 12px;
+            padding: 10px 14px;
         }
         .prompt-box:focus-within {
             border-color: #0d6efd;
@@ -155,7 +155,16 @@ $hljsHref = $theme === 'light'
             --ui-user-bg: transparent;
             --ui-ai-bg: transparent;
         }
+        #chatMain {
+            scrollbar-gutter: stable both-edges;
+            scrollbar-width: thin;
+        }
+        #chatMain::-webkit-scrollbar { width: 6px; }
+        #chatMain::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.35); border-radius: 999px; }
+        #chatMain::-webkit-scrollbar-track { background: transparent; }
+
         .chat-container { max-width: var(--ui-chat-width) !important; }
+        footer .chat-container { max-width: min(100%, calc(var(--ui-chat-width) + 28px)) !important; }
         .user-prompt-text, .ai-response-body { font-size: var(--ui-font-size) !important; }
         #sendBtn.btn-primary { background-color: var(--ui-accent) !important; border-color: var(--ui-accent) !important; }
 
