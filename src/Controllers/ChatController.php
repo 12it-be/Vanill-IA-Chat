@@ -278,7 +278,8 @@ class ChatController
             return;
         }
 
-        $msgStmt = $db->prepare("SELECT id, role, content, tokens_input, tokens_output, credits_deducted, created_at FROM messages WHERE conversation_id = ? ORDER BY id ASC");
+        Migrator::ensureSchema($db);
+        $msgStmt = $db->prepare("SELECT id, role, content, tokens_input, tokens_output, credits_deducted, response_time_ms, created_at FROM messages WHERE conversation_id = ? ORDER BY id ASC");
         $msgStmt->execute([$convId]);
         $messages = $msgStmt->fetchAll();
 
@@ -700,6 +701,7 @@ class ChatController
 
             $provider = $this->instantiateProvider($model);
 
+            $streamStartedAt = microtime(true);
             $usage = $provider->streamChat(
                 $history,
                 $preparedAttachments,
@@ -731,9 +733,11 @@ class ChatController
             $isFreeModel = ((int)$model['cost_input_per_1m'] === 0 && (int)$model['cost_output_per_1m'] === 0);
             $totalCreditsBilled = $isFreeModel ? 0 : max(1, $costIn + $costOut);
 
+            $responseTimeMs = max(1, (int)round((microtime(true) - $streamStartedAt) * 1000));
             $aiMsgCreatedAt = date('Y-m-d H:i:s');
-            $insAi = $db->prepare("INSERT INTO messages (conversation_id, role, content, model_id, tokens_input, tokens_output, credits_deducted, created_at) VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?)");
-            $insAi->execute([$conversationId, $fullAiText, $model['id'], $inTokens, $outTokens, $totalCreditsBilled, $aiMsgCreatedAt]);
+            Migrator::ensureSchema($db);
+            $insAi = $db->prepare("INSERT INTO messages (conversation_id, role, content, model_id, tokens_input, tokens_output, credits_deducted, response_time_ms, created_at) VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?, ?)");
+            $insAi->execute([$conversationId, $fullAiText, $model['id'], $inTokens, $outTokens, $totalCreditsBilled, $responseTimeMs, $aiMsgCreatedAt]);
 
             $db->prepare("UPDATE conversations SET updated_at = ? WHERE id = ?")->execute([$aiMsgCreatedAt, $conversationId]);
 
@@ -763,6 +767,7 @@ class ChatController
             $this->sendSseEvent('done', [
                 'tokens_in'        => $inTokens,
                 'tokens_out'       => $outTokens,
+                'duration_ms'      => $responseTimeMs,
                 'credits_deducted' => $totalCreditsBilled,
                 'credits_balance'  => (int)$updatedUser['credits_balance'],
                 'credits_limit'    => (int)$updatedUser['credits_monthly_limit'],

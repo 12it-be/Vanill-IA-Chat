@@ -51,6 +51,11 @@ class Migrator
             if (!$colUi) {
                 $db->exec("ALTER TABLE users ADD COLUMN preferred_ui_json TEXT NULL AFTER preferred_theme");
             }
+
+            $colRespMs = $db->query("SHOW COLUMNS FROM messages LIKE 'response_time_ms'")->fetch();
+            if (!$colRespMs) {
+                $db->exec("ALTER TABLE messages ADD COLUMN response_time_ms INT UNSIGNED NULL DEFAULT NULL AFTER credits_deducted");
+            }
         } catch (Throwable $e) {
             // Ignorer si droits restreints ou déjà migré
         }

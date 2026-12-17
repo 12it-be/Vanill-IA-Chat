@@ -1417,6 +1417,24 @@ $hljsHref = $theme === 'light'
             return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${I18N.date_at} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
         }
 
+        function formatResponseDuration(ms, startSql = '', endSql = '') {
+            const numMs = Number(ms || 0);
+            if (numMs > 0 && numMs < 3600000) {
+                return `⏱ ${(numMs / 1000).toFixed(1)}s`;
+            }
+            if (startSql && endSql) {
+                const t1 = new Date(String(startSql).replace(' ', 'T')).getTime();
+                const t2 = new Date(String(endSql).replace(' ', 'T')).getTime();
+                if (!isNaN(t1) && !isNaN(t2)) {
+                    const diffSec = Math.max(0, Math.round((t2 - t1) / 1000));
+                    if (diffSec <= 3600) {
+                        return diffSec < 1 ? '⏱ <1s' : `⏱ ${diffSec}s`;
+                    }
+                }
+            }
+            return '';
+        }
+
         function nowSqlString() {
             const d = new Date();
             const pad = n => String(n).padStart(2, '0');
@@ -2051,8 +2069,8 @@ $hljsHref = $theme === 'light'
                         } else if (eventType === 'done') {
                             clearInterval(statusTimer);
                             responseBody.innerHTML = renderMarkdown(accumulatedText);
-                            const elapsedSec = ((Date.now() - startedAt) / 1000).toFixed(1);
-                            costLabel.innerHTML += `${payload.tokens_in + payload.tokens_out} ${I18N.card_tokens} · ⏱ ${elapsedSec}s`;
+                            const durStr = formatResponseDuration(payload.duration_ms || (Date.now() - startedAt));
+                            costLabel.innerHTML += `${payload.tokens_in + payload.tokens_out} ${I18N.card_tokens}${durStr ? ' · ' + durStr : ''}`;
                             if (aiTimeEl) {
                                 const aiTs = payload.ai_created_at || nowSqlString();
                                 aiTimeEl.innerHTML = `<i class="bi bi-clock me-1"></i>${escapeHtml(formatMessageDateTime(aiTs))}`;
@@ -2137,7 +2155,8 @@ $hljsHref = $theme === 'light'
                     if (nextMsg) convCreditsSum += Number(nextMsg.credits_deducted || 0);
                     const aiText = nextMsg ? nextMsg.content : '';
                     const aiDate = nextMsg ? (nextMsg.created_at || '') : '';
-                    const tokens = nextMsg ? `${(parseInt(nextMsg.tokens_input || 0) + parseInt(nextMsg.tokens_output || 0))} ${I18N.card_tokens}` : '';
+                    const durStr = nextMsg ? formatResponseDuration(nextMsg.response_time_ms, userDate, aiDate) : '';
+                    const tokens = nextMsg ? `${(parseInt(nextMsg.tokens_input || 0) + parseInt(nextMsg.tokens_output || 0))} ${I18N.card_tokens}${durStr ? ' · ' + durStr : ''}` : '';
                     createExchangeCard(userText, msgs[i].attachments || [], aiText, tokens, userDate, aiDate);
                     if (nextMsg) i++;
                 }
@@ -3331,7 +3350,8 @@ $hljsHref = $theme === 'light'
                             highlightCodeBlocks(activeRecovery.responseBody);
                             if (activeRecovery.costLabel) {
                                 const toks = parseInt(lastAi.tokens_input || 0, 10) + parseInt(lastAi.tokens_output || 0, 10);
-                                if (toks > 0) activeRecovery.costLabel.textContent = `${toks} ${I18N.card_tokens}`;
+                                const durStr = formatResponseDuration(lastAi.response_time_ms || (Date.now() - activeRecovery.startedAt));
+                                if (toks > 0) activeRecovery.costLabel.textContent = `${toks} ${I18N.card_tokens}${durStr ? ' · ' + durStr : ''}`;
                             }
                             if (activeRecovery.aiTimeEl && lastAi.created_at) {
                                 activeRecovery.aiTimeEl.innerHTML = `<i class="bi bi-clock me-1"></i>${escapeHtml(formatMessageDateTime(lastAi.created_at))}`;
