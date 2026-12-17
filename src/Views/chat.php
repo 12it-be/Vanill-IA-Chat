@@ -96,6 +96,25 @@ $hljsHref = $theme === 'light'
         }
         .exchange-card.collapsed-view .card-full-body { display: none !important; }
         .exchange-card:not(.collapsed-view) .card-collapsed-header { display: none !important; }
+        .card-collapse-bar {
+            margin: -6px -6px 10px -6px;
+            padding: 5px 10px;
+            border-radius: 9px;
+            font-size: 0.74rem;
+            cursor: pointer;
+            opacity: 0.72;
+            border-bottom: 1px solid var(--card-border);
+            transition: background-color 0.15s ease, opacity 0.15s ease;
+        }
+        .card-collapse-bar:hover {
+            opacity: 1;
+            background-color: var(--sidebar-hover);
+        }
+        body[data-ui-layout="bubbles"] .card-collapse-bar {
+            margin: 0;
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+        }
 
         .prompt-box {
             background-color: var(--input-bg);
@@ -1640,6 +1659,14 @@ $hljsHref = $theme === 'light'
                 </div>
 
                 <div class="card-full-body">
+                    <div class="card-collapse-bar d-flex align-items-center justify-content-between gap-2" role="button" onclick="this.closest('.exchange-card').classList.add('collapsed-view')" title="${escapeHtml(I18N.card_collapse)}">
+                        <div class="d-flex align-items-center gap-2 text-truncate">
+                            <i class="bi bi-chevron-down text-body-secondary"></i>
+                            <span class="text-body-secondary text-truncate">${escapeHtml(summaryTitle)}</span>
+                        </div>
+                        <span class="badge bg-secondary bg-opacity-25 text-body-secondary flex-shrink-0"><i class="bi bi-arrows-collapse me-1"></i>${escapeHtml(I18N.card_collapse)}</span>
+                    </div>
+
                     <div class="msg-user-block d-flex align-items-start justify-content-between gap-2 mb-3 pb-3 border-bottom border-secondary border-opacity-10">
                         <div class="msg-user-row d-flex align-items-start gap-2 flex-grow-1" style="min-width: 0;">
                             <div class="badge bg-primary bg-opacity-25 text-primary rounded-circle flex-shrink-0 chat-avatar-box user-avatar-slot">${renderAvatarInner(uiPrefs.userAvatar, 'user')}</div>
@@ -1662,9 +1689,6 @@ $hljsHref = $theme === 'light'
                                 </div>
                             </div>
                         </div>
-                        <button class="btn btn-sm btn-link text-body-secondary p-0 text-decoration-none flex-shrink-0" onclick="this.closest('.exchange-card').classList.add('collapsed-view')" title="${escapeHtml(I18N.card_collapse)}">
-                            <i class="bi bi-arrows-collapse"></i>
-                        </button>
                     </div>
 
                     <div class="msg-ai-block">
