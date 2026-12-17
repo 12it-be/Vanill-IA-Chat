@@ -270,28 +270,38 @@ $hljsHref = $theme === 'light'
             background: var(--ui-ai-bg, rgba(28, 30, 36, 0.92));
         }
 
-        /* Alignements indépendants Gauche / Droite */
+        /* Alignements indépendants Gauche / Droite (bloc positionné à droite, texte normal aligné à gauche) */
         body[data-ui-user-align="right"] .msg-user-block {
             margin-left: auto;
-            text-align: right;
+            max-width: 82%;
+            width: fit-content;
+            min-width: min(260px, 100%);
+            text-align: left;
+            background: var(--ui-user-bg, rgba(var(--bs-primary-rgb), 0.10));
+            border: 1px solid rgba(var(--bs-primary-rgb), 0.20);
+            border-radius: 14px;
+            padding: 10px 14px !important;
         }
         body[data-ui-user-align="right"] .msg-user-row {
             flex-direction: row-reverse;
         }
-        body[data-ui-user-align="right"] .msg-user-meta,
+        body[data-ui-user-align="right"] .user-prompt-text {
+            text-align: left;
+        }
         body[data-ui-user-align="right"] .msg-user-actions {
             justify-content: flex-end !important;
         }
         body[data-ui-ai-align="right"] .msg-ai-block {
             margin-left: auto;
+            max-width: 88%;
+            width: fit-content;
+            min-width: min(280px, 100%);
+            text-align: left;
         }
         body[data-ui-ai-align="right"] .msg-ai-row {
             flex-direction: row-reverse;
         }
         body[data-ui-ai-align="right"] .ai-response-body {
-            text-align: right;
-        }
-        body[data-ui-ai-align="right"] .ai-response-body pre {
             text-align: left;
         }
 
