@@ -479,6 +479,9 @@ $hljsHref = $theme === 'light'
             body[data-sidebar-pinned="1"] #sidebarHistory .btn-close {
                 display: none !important;
             }
+            body[data-sidebar-pinned="1"] .header-brand-el {
+                display: none !important;
+            }
         }
     </style>
 </head>
@@ -493,7 +496,7 @@ $hljsHref = $theme === 'light'
                 <i class="bi bi-layout-sidebar fs-5"></i>
             </button>
 
-            <span class="fw-bold d-none d-lg-inline me-1 flex-shrink-0">Vanill-<span class="text-primary">IA</span> <span class="fw-normal text-body-secondary">Chat</span></span>
+            <span class="fw-bold d-none d-lg-inline me-1 flex-shrink-0 header-brand-el">Vanill-<span class="text-primary">IA</span> <span class="fw-normal text-body-secondary">Chat</span></span>
 
             <select id="modelSelector" class="form-select form-select-sm bg-body-tertiary border-secondary border-opacity-25 fw-medium model-select" onchange="onModelSelectionChanged()">
                 <?php foreach ($models as $m): ?>
