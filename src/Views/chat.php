@@ -708,59 +708,68 @@ $hljsHref = $theme === 'light'
                     $convCreatedRaw = (string)($conv['created_at'] ?? '');
                     $convCreatedTxt = $convCreatedRaw !== '' ? date($lang === 'en' ? 'Y-m-d' : 'd/m/y', strtotime($convCreatedRaw)) : '';
                 ?>
-                    <div class="list-group-item list-group-item-action bg-transparent border-0 rounded d-flex justify-content-between align-items-center py-2 px-2 conv-item"
+                    <div class="list-group-item list-group-item-action bg-transparent border-0 rounded d-flex flex-column gap-1 py-2 px-2 conv-item"
                          data-id="<?= htmlspecialchars($conv['id']) ?>"
                          data-pinned="<?= $isPinned ? '1' : '0' ?>"
                          data-folder="<?= htmlspecialchars($folderName) ?>"
                          data-credits="<?= $convCredits ?>"
                          data-created="<?= htmlspecialchars($convCreatedRaw) ?>"
                          data-updated="<?= htmlspecialchars($conv['updated_at'] ?? '') ?>">
-                        <div class="d-flex align-items-center text-truncate flex-grow-1 min-w-0 me-1 conv-main-area"
+                        <div class="d-flex align-items-center min-w-0 conv-main-area"
                              role="button"
                              onclick="loadConversation('<?= htmlspecialchars($conv['id']) ?>')"
                              ondblclick="startRenameConversation('<?= htmlspecialchars($conv['id']) ?>', event)">
                             <i class="bi <?= $isPinned ? 'bi-pin-angle-fill text-warning' : 'bi-chat-left-text text-body-secondary' ?> me-2 flex-shrink-0 conv-icon"></i>
-                            <div class="text-truncate min-w-0">
-                                <div class="text-truncate small conv-title-text" title="<?= htmlspecialchars($conv['title']) ?>"><?= htmlspecialchars($conv['title']) ?></div>
-                                <div class="d-flex align-items-center gap-1 flex-wrap conv-meta-badges">
-                                    <?php if ($convCreatedTxt !== ''): ?>
-                                        <span class="text-body-secondary conv-date-badge" style="font-size:0.64rem;" title="<?= htmlspecialchars($convCreatedRaw) ?>"><?= htmlspecialchars($convCreatedTxt) ?></span>
-                                    <?php endif; ?>
-                                    <?php if ($folderName !== ''): ?>
-                                        <span class="badge bg-primary bg-opacity-25 text-primary conv-folder-badge" style="font-size:0.65rem;"><?= htmlspecialchars($folderName) ?></span>
-                                    <?php endif; ?>
-                                    <?php if (!empty($showModelPricing) && $convEurTxt !== ''): ?>
-                                        <span class="badge bg-success bg-opacity-10 text-success font-monospace conv-cost-badge" style="font-size:0.64rem;"><?= htmlspecialchars($convEurTxt) ?></span>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
+                            <div class="text-truncate small fw-medium flex-grow-1 min-w-0 conv-title-text" title="<?= htmlspecialchars($conv['title']) ?>"><?= htmlspecialchars($conv['title']) ?></div>
                         </div>
-                        <div class="d-flex align-items-center gap-1 flex-shrink-0 conv-actions">
-                            <button class="btn btn-sm btn-link p-0 px-1 <?= $folderName !== '' ? 'text-primary' : 'text-body-secondary' ?>"
-                                    onclick="assignConversationFolder('<?= htmlspecialchars($conv['id']) ?>', event)"
-                                    title="<?= htmlspecialchars(I18n::t('chat_folder_assign_title')) ?>">
-                                <i class="bi bi-folder2 small"></i>
-                            </button>
-                            <button class="btn btn-sm btn-link p-0 px-1 <?= $isPinned ? 'text-warning' : 'text-body-secondary' ?> conv-pin-btn"
-                                    onclick="togglePinConversation('<?= htmlspecialchars($conv['id']) ?>', event)"
-                                    title="<?= htmlspecialchars($isPinned ? I18n::t('chat_unpin') : I18n::t('chat_pin')) ?>">
-                                <i class="bi <?= $isPinned ? 'bi-pin-fill' : 'bi-pin-angle' ?> small"></i>
-                            </button>
-                            <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
-                                    onclick="startRenameConversation('<?= htmlspecialchars($conv['id']) ?>', event)"
-                                    title="<?= htmlspecialchars(I18n::t('chat_rename')) ?>">
-                                <i class="bi bi-pencil small"></i>
-                            </button>
-                            <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
-                                    onclick="exportConversationJson('<?= htmlspecialchars($conv['id']) ?>', event)"
-                                    title="<?= htmlspecialchars(I18n::t('chat_export_json_title')) ?>">
-                                <i class="bi bi-download small"></i>
-                            </button>
-                            <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
-                                    onclick="deleteConversation('<?= htmlspecialchars($conv['id']) ?>', event)"
-                                    title="<?= htmlspecialchars(I18n::t('chat_delete')) ?>">
-                                <i class="bi bi-trash3 small"></i>
-                            </button>
+                        <div class="d-flex align-items-center justify-content-between gap-1">
+                            <div class="d-flex align-items-center gap-1 flex-wrap min-w-0 conv-meta-badges"
+                                 role="button"
+                                 onclick="loadConversation('<?= htmlspecialchars($conv['id']) ?>')">
+                                <?php if ($convCreatedTxt !== ''): ?>
+                                    <span class="text-body-secondary conv-date-badge" style="font-size:0.64rem;" title="<?= htmlspecialchars($convCreatedRaw) ?>"><?= htmlspecialchars($convCreatedTxt) ?></span>
+                                <?php endif; ?>
+                                <?php if ($folderName !== ''): ?>
+                                    <span class="badge bg-primary bg-opacity-25 text-primary conv-folder-badge" style="font-size:0.65rem;"><?= htmlspecialchars($folderName) ?></span>
+                                <?php endif; ?>
+                                <?php if (!empty($showModelPricing) && $convEurTxt !== ''): ?>
+                                    <span class="badge bg-success bg-opacity-10 text-success font-monospace conv-cost-badge" style="font-size:0.64rem;"><?= htmlspecialchars($convEurTxt) ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="d-flex align-items-center gap-1 flex-shrink-0 conv-actions">
+                                <button class="btn btn-sm btn-link p-0 px-1 <?= $folderName !== '' ? 'text-primary' : 'text-body-secondary' ?>"
+                                        onclick="assignConversationFolder('<?= htmlspecialchars($conv['id']) ?>', event)"
+                                        title="<?= htmlspecialchars(I18n::t('chat_folder_assign_title')) ?>">
+                                    <i class="bi bi-folder2 small"></i>
+                                </button>
+                                <button class="btn btn-sm btn-link p-0 px-1 <?= $isPinned ? 'text-warning' : 'text-body-secondary' ?> conv-pin-btn"
+                                        onclick="togglePinConversation('<?= htmlspecialchars($conv['id']) ?>', event)"
+                                        title="<?= htmlspecialchars($isPinned ? I18n::t('chat_unpin') : I18n::t('chat_pin')) ?>">
+                                    <i class="bi <?= $isPinned ? 'bi-pin-fill' : 'bi-pin-angle' ?> small"></i>
+                                </button>
+                                <?php if (($user['role'] ?? '') === 'admin'): ?>
+                                    <button class="btn btn-sm btn-link text-info p-0 px-1 conv-ai-rename-btn"
+                                            onclick="aiRenameConversation('<?= htmlspecialchars($conv['id']) ?>', event, this)"
+                                            title="<?= htmlspecialchars(I18n::t('chat_ai_rename')) ?>">
+                                        <i class="bi bi-stars small"></i>
+                                    </button>
+                                <?php endif; ?>
+                                <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
+                                        onclick="startRenameConversation('<?= htmlspecialchars($conv['id']) ?>', event)"
+                                        title="<?= htmlspecialchars(I18n::t('chat_rename')) ?>">
+                                    <i class="bi bi-pencil small"></i>
+                                </button>
+                                <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
+                                        onclick="exportConversationJson('<?= htmlspecialchars($conv['id']) ?>', event)"
+                                        title="<?= htmlspecialchars(I18n::t('chat_export_json_title')) ?>">
+                                    <i class="bi bi-download small"></i>
+                                </button>
+                                <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
+                                        onclick="deleteConversation('<?= htmlspecialchars($conv['id']) ?>', event)"
+                                        title="<?= htmlspecialchars(I18n::t('chat_delete')) ?>">
+                                    <i class="bi bi-trash3 small"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 <?php endforeach; ?>
@@ -1316,6 +1325,7 @@ $hljsHref = $theme === 'light'
         const I18N = <?= json_encode(I18n::all(), JSON_UNESCAPED_UNICODE) ?>;
         const CURRENT_LANG = <?= json_encode($lang) ?>;
         const LOCALE = CURRENT_LANG === 'en' ? 'en-US' : 'fr-FR';
+        const IS_ADMIN = <?= json_encode(($user['role'] ?? '') === 'admin') ?>;
 
         let currentConversationId = '';
         let currentConversationSystemPrompt = '';
@@ -1838,45 +1848,54 @@ $hljsHref = $theme === 'light'
             const folderBadge = normFolder ? `<span class="badge bg-primary bg-opacity-25 text-primary conv-folder-badge" style="font-size:0.65rem;">${escapeHtml(displayFolderLabel(normFolder))}</span>` : '';
             const costBadge = (showPricing && numCredits > 0) ? `<span class="badge bg-success bg-opacity-10 text-success font-monospace conv-cost-badge" style="font-size:0.64rem;">${escapeHtml(formatCreditsEur(numCredits))}</span>` : '';
 
+            const aiRenameBtnHtml = IS_ADMIN ? `
+                    <button class="btn btn-sm btn-link text-info p-0 px-1 conv-ai-rename-btn"
+                            onclick="aiRenameConversation('${escapeHtml(id)}', event, this)"
+                            title="${escapeHtml(I18N.chat_ai_rename || 'AI Rename')}">
+                        <i class="bi bi-stars small"></i>
+                    </button>` : '';
+
             return `
-                <div class="d-flex align-items-center text-truncate flex-grow-1 min-w-0 me-1 conv-main-area"
+                <div class="d-flex align-items-center min-w-0 conv-main-area"
                      role="button"
                      onclick="loadConversation('${escapeHtml(id)}')"
                      ondblclick="startRenameConversation('${escapeHtml(id)}', event)">
                     <i class="bi ${iconCls} me-2 flex-shrink-0 conv-icon"></i>
-                    <div class="text-truncate min-w-0">
-                        <div class="text-truncate small conv-title-text" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
-                        <div class="d-flex align-items-center gap-1 flex-wrap conv-meta-badges">
-                            ${dateBadge}${folderBadge}${costBadge}
-                        </div>
-                    </div>
+                    <div class="text-truncate small fw-medium flex-grow-1 min-w-0 conv-title-text" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
                 </div>
-                <div class="d-flex align-items-center gap-1 flex-shrink-0 conv-actions">
-                    <button class="btn btn-sm btn-link p-0 px-1 ${folderBtnCls}"
-                            onclick="assignConversationFolder('${escapeHtml(id)}', event)"
-                            title="${escapeHtml(I18N.chat_folder_assign_title)}">
-                        <i class="bi bi-folder2 small"></i>
-                    </button>
-                    <button class="btn btn-sm btn-link p-0 px-1 ${pinBtnCls} conv-pin-btn"
-                            onclick="togglePinConversation('${escapeHtml(id)}', event)"
-                            title="${escapeHtml(pinTitle)}">
-                        <i class="bi ${pinIconCls} small"></i>
-                    </button>
-                    <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
-                            onclick="startRenameConversation('${escapeHtml(id)}', event)"
-                            title="${escapeHtml(I18N.chat_rename)}">
-                        <i class="bi bi-pencil small"></i>
-                    </button>
-                    <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
-                            onclick="exportConversationJson('${escapeHtml(id)}', event)"
-                            title="${escapeHtml(I18N.chat_export_json_title)}">
-                        <i class="bi bi-download small"></i>
-                    </button>
-                    <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
-                            onclick="deleteConversation('${escapeHtml(id)}', event)"
-                            title="${escapeHtml(I18N.chat_delete)}">
-                        <i class="bi bi-trash3 small"></i>
-                    </button>
+                <div class="d-flex align-items-center justify-content-between gap-1">
+                    <div class="d-flex align-items-center gap-1 flex-wrap min-w-0 conv-meta-badges"
+                         role="button"
+                         onclick="loadConversation('${escapeHtml(id)}')">
+                        ${dateBadge}${folderBadge}${costBadge}
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0 conv-actions">
+                        <button class="btn btn-sm btn-link p-0 px-1 ${folderBtnCls}"
+                                onclick="assignConversationFolder('${escapeHtml(id)}', event)"
+                                title="${escapeHtml(I18N.chat_folder_assign_title)}">
+                            <i class="bi bi-folder2 small"></i>
+                        </button>
+                        <button class="btn btn-sm btn-link p-0 px-1 ${pinBtnCls} conv-pin-btn"
+                                onclick="togglePinConversation('${escapeHtml(id)}', event)"
+                                title="${escapeHtml(pinTitle)}">
+                            <i class="bi ${pinIconCls} small"></i>
+                        </button>${aiRenameBtnHtml}
+                        <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
+                                onclick="startRenameConversation('${escapeHtml(id)}', event)"
+                                title="${escapeHtml(I18N.chat_rename)}">
+                            <i class="bi bi-pencil small"></i>
+                        </button>
+                        <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
+                                onclick="exportConversationJson('${escapeHtml(id)}', event)"
+                                title="${escapeHtml(I18N.chat_export_json_title)}">
+                            <i class="bi bi-download small"></i>
+                        </button>
+                        <button class="btn btn-sm btn-link text-body-secondary p-0 px-1"
+                                onclick="deleteConversation('${escapeHtml(id)}', event)"
+                                title="${escapeHtml(I18N.chat_delete)}">
+                            <i class="bi bi-trash3 small"></i>
+                        </button>
+                    </div>
                 </div>
             `;
         }
@@ -1904,7 +1923,7 @@ $hljsHref = $theme === 'light'
 
             if (!item && title) {
                 item = document.createElement('div');
-                item.className = 'list-group-item list-group-item-action bg-transparent border-0 rounded d-flex justify-content-between align-items-center py-2 px-2 conv-item active-conv';
+                item.className = 'list-group-item list-group-item-action bg-transparent border-0 rounded d-flex flex-column gap-1 py-2 px-2 conv-item active-conv';
                 item.dataset.id = convId;
                 item.dataset.pinned = '0';
                 item.dataset.folder = '';
@@ -1995,6 +2014,39 @@ $hljsHref = $theme === 'light'
             titleSpan.replaceWith(input);
             input.focus();
             input.select();
+        }
+
+        async function aiRenameConversation(convId, event, btn) {
+            if (event) event.stopPropagation();
+            if (!IS_ADMIN || !convId) return;
+            const item = document.querySelector(`.conv-item[data-id="${convId}"]`);
+            if (!item) return;
+
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm" style="width:0.75rem;height:0.75rem;" role="status"></span>';
+            }
+            try {
+                const res = await fetch(`${BASE_URL}/api/conversations/${convId}/auto-rename`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                const data = await res.json();
+                if (!res.ok || !data.title) {
+                    throw new Error(data.error || I18N.chat_ai_rename_error || 'Erreur renommage IA');
+                }
+                const isPinned = item.dataset.pinned === '1';
+                const folder = item.dataset.folder || '';
+                item.innerHTML = buildSidebarItemHtml(convId, data.title, isPinned, folder);
+            } catch (e) {
+                alert(e.message || I18N.chat_ai_rename_error || 'Erreur renommage IA');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            }
         }
 
         async function handleFileSelect(fileList) {
@@ -2682,12 +2734,12 @@ $hljsHref = $theme === 'light'
         }
 
         function toggleSidebarPin() {
-            setUiPref('sidebarPinned', !uiPrefs.sidebarPinned);
+            setUiPref('sidebarPinned', !uiPrefs.sidebarPinned, true);
         }
 
         function toggleSidebarDrawer() {
             if (isSidebarDocked()) {
-                setUiPref('sidebarPinned', false);
+                setUiPref('sidebarPinned', false, true);
                 return;
             }
             const offcanvasEl = document.getElementById('sidebarHistory');
@@ -2749,24 +2801,30 @@ $hljsHref = $theme === 'light'
             });
         }
 
-        function saveUiPrefsToServer() {
+        function saveUiPrefsToServer(immediate = false) {
             clearTimeout(uiSaveTimer);
-            uiSaveTimer = setTimeout(async () => {
+            const send = async () => {
                 try {
                     await fetch(`${BASE_URL}/api/preferences`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
+                        keepalive: true,
                         body: JSON.stringify({ ui_prefs: uiPrefs })
                     });
                 } catch (e) {}
-            }, 400);
+            };
+            if (immediate) {
+                send();
+            } else {
+                uiSaveTimer = setTimeout(send, 400);
+            }
         }
 
-        function setUiPref(key, val) {
+        function setUiPref(key, val, immediate = false) {
             uiPrefs[key] = val;
             try { localStorage.setItem(UI_STORAGE_KEY, JSON.stringify(uiPrefs)); } catch (e) {}
             applyUiPrefs();
-            saveUiPrefsToServer();
+            saveUiPrefsToServer(immediate);
         }
 
         function resetUiPrefs() {
@@ -3724,7 +3782,7 @@ $hljsHref = $theme === 'light'
         });
 
         // Initialisation complète + PWA Service Worker
-        document.querySelectorAll('#conversationList .conv-item').forEach(el => ensureCustomFolderPill(el.dataset.folder || ''));
+        if (typeof rebuildFolderFilterBar === 'function') rebuildFolderFilterBar();
         applyUiPrefs();
         onModelSelectionChanged();
         refreshGpuStatus(false);

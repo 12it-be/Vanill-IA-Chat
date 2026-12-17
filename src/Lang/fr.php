@@ -42,6 +42,8 @@ return [
     'chat_pin' => 'Épingler en haut',
     'chat_unpin' => 'Désépingler',
     'chat_rename' => 'Renommer',
+    'chat_ai_rename' => 'Renommer avec l\'IA (résumé des sujets)',
+    'chat_ai_rename_error' => 'Erreur lors du renommage IA',
     'chat_delete' => 'Supprimer',
     'chat_delete_confirm' => 'Supprimer cette conversation ?',
 

@@ -42,6 +42,8 @@ return [
     'chat_pin' => 'Pin to top',
     'chat_unpin' => 'Unpin',
     'chat_rename' => 'Rename',
+    'chat_ai_rename' => 'AI Rename (summarize topics)',
+    'chat_ai_rename_error' => 'AI rename failed',
     'chat_delete' => 'Delete',
     'chat_delete_confirm' => 'Delete this conversation?',
 

@@ -360,6 +360,124 @@ class ChatController
         echo json_encode(['success' => true, 'title' => $title]);
     }
 
+    public function autoRenameConversation(array $params): void
+    {
+        header('Content-Type: application/json');
+        if (empty($_SESSION['user_id'])) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Non connecté']);
+            return;
+        }
+        if (!Security::validateCsrf()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
+            return;
+        }
+
+        $user = User::findById((int)$_SESSION['user_id']);
+        if (!$user || (int)$user['is_active'] !== 1) {
+            http_response_code(403);
+            echo json_encode(['error' => 'Compte inactif']);
+            return;
+        }
+        if (($user['role'] ?? '') !== 'admin') {
+            http_response_code(403);
+            echo json_encode(['error' => 'Action réservée aux administrateurs.']);
+            return;
+        }
+
+        $convId = (string)($params['id'] ?? '');
+        $userId = (int)$user['id'];
+
+        $db = Database::getInstance();
+        $this->ensurePinnedColumn($db);
+
+        $stmtConv = $db->prepare("SELECT id, title, context_summary FROM conversations WHERE id = ? AND user_id = ? LIMIT 1");
+        $stmtConv->execute([$convId, $userId]);
+        $conv = $stmtConv->fetch();
+        if (!$conv) {
+            http_response_code(404);
+            echo json_encode(['error' => 'Conversation introuvable']);
+            return;
+        }
+
+        $msgStmt = $db->prepare("SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id ASC");
+        $msgStmt->execute([$convId]);
+        $msgs = $msgStmt->fetchAll();
+
+        if (empty($msgs)) {
+            http_response_code(422);
+            echo json_encode(['error' => 'Aucun message dans cette conversation.']);
+            return;
+        }
+
+        $transcript = '';
+        $summary = trim((string)($conv['context_summary'] ?? ''));
+        if ($summary !== '') {
+            $transcript .= "=== RÉSUMÉ ===\n" . mb_substr($summary, 0, 3000) . "\n\n";
+        }
+        $perMsgCap = count($msgs) > 20 ? 350 : 700;
+        foreach ($msgs as $m) {
+            $c = trim((string)($m['content'] ?? ''));
+            if ($c === '') {
+                continue;
+            }
+            if (mb_strlen($c) > $perMsgCap) {
+                $c = mb_substr($c, 0, $perMsgCap) . '…';
+            }
+            $transcript .= strtoupper((string)$m['role']) . ': ' . $c . "\n";
+        }
+        $transcript = mb_substr($transcript, 0, 24000);
+
+        $model = $db->query("SELECT * FROM ai_models WHERE is_enabled = 1 AND provider NOT IN ('local_image', 'local_video') ORDER BY is_default DESC, id ASC LIMIT 1")->fetch();
+        if (!$model) {
+            http_response_code(422);
+            echo json_encode(['error' => 'Aucun modèle texte par défaut actif disponible.']);
+            return;
+        }
+
+        try {
+            @set_time_limit(90);
+            $provider = $this->instantiateProvider($model);
+            $rawTitle = '';
+            $provider->streamChat(
+                [['role' => 'user', 'content' => $transcript]],
+                [],
+                [
+                    'system_prompt' => "Tu génères un titre court et informatif pour une conversation à partir de l'ensemble des sujets abordés. Règles strictes : 1 seule ligne, maximum 85 caractères, dans la langue principale de la conversation, sans guillemets, sans markdown, sans préfixe (pas de 'Titre :'), sans point final. Synthétise les différents thèmes si la discussion en couvre plusieurs (ex: 'Config Docker, fix auth SSO & export CSV'). Réponds UNIQUEMENT par le titre.",
+                    'max_tokens'    => 80,
+                ],
+                static function (string $delta) use (&$rawTitle) {
+                    $rawTitle .= $delta;
+                }
+            );
+
+            $cleanTitle = trim($rawTitle);
+            $cleanTitle = preg_replace('/\r?\n.*/s', '', $cleanTitle);
+            $cleanTitle = preg_replace('/^(titre|title)\s*[:\-]\s*/iu', '', $cleanTitle);
+            $cleanTitle = trim($cleanTitle, " \t\n\r\0\x0B\"'«»`*#");
+            $cleanTitle = preg_replace('/\s+/', ' ', $cleanTitle);
+            $cleanTitle = mb_substr(trim($cleanTitle), 0, 120);
+
+            if ($cleanTitle === '') {
+                throw new \RuntimeException('Le modèle n\'a pas renvoyé de titre exploitable.');
+            }
+
+            $db = Database::reconnect();
+            $upd = $db->prepare("UPDATE conversations SET title = ?, updated_at = updated_at WHERE id = ? AND user_id = ?");
+            $upd->execute([$cleanTitle, $convId, $userId]);
+
+            echo json_encode([
+                'success'    => true,
+                'title'      => $cleanTitle,
+                'model_name' => $model['display_name'] ?? '',
+            ], JSON_UNESCAPED_UNICODE);
+        } catch (Throwable $e) {
+            http_response_code(500);
+            echo json_encode(['error' => 'Erreur lors du renommage IA : ' . $e->getMessage()]);
+        }
+    }
+
     public function togglePinConversation(array $params): void
     {
         header('Content-Type: application/json');

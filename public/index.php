@@ -67,6 +67,7 @@ $router->get('/api/conversations/{id}', [\VanillIA\Controllers\ChatController::c
 $router->get('/api/conversations/{id}/export', [\VanillIA\Controllers\ChatController::class, 'exportConversation']);
 $router->post('/api/conversations/{id}/prompt', [\VanillIA\Controllers\ChatController::class, 'updateConversationPrompt']);
 $router->post('/api/conversations/{id}/rename', [\VanillIA\Controllers\ChatController::class, 'renameConversation']);
+$router->post('/api/conversations/{id}/auto-rename', [\VanillIA\Controllers\ChatController::class, 'autoRenameConversation']);
 $router->post('/api/conversations/{id}/pin', [\VanillIA\Controllers\ChatController::class, 'togglePinConversation']);
 $router->post('/api/conversations/{id}/folder', [\VanillIA\Controllers\ChatController::class, 'updateConversationFolder']);
 $router->post('/api/conversations/{id}/compress', [\VanillIA\Controllers\ChatController::class, 'compressConversation']);
