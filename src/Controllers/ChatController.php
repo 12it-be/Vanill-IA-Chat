@@ -445,15 +445,17 @@ class ChatController
                 [],
                 [
                     'system_prompt' => "Tu génères un titre court et informatif pour une conversation à partir de l'ensemble des sujets abordés. Règles strictes : 1 seule ligne, maximum 85 caractères, dans la langue principale de la conversation, sans guillemets, sans markdown, sans préfixe (pas de 'Titre :'), sans point final. Synthétise les différents thèmes si la discussion en couvre plusieurs (ex: 'Config Docker, fix auth SSO & export CSV'). Réponds UNIQUEMENT par le titre.",
-                    'max_tokens'    => 80,
+                    'max_tokens'    => 1024,
                 ],
                 static function (string $delta) use (&$rawTitle) {
                     $rawTitle .= $delta;
                 }
             );
 
-            $cleanTitle = trim($rawTitle);
-            $cleanTitle = preg_replace('/\r?\n.*/s', '', $cleanTitle);
+            $cleanTitle = preg_replace('/<think>.*?<\/think>/si', '', $rawTitle);
+            $cleanTitle = preg_replace('/<think>.*$/si', '', (string)$cleanTitle);
+            $lines = array_values(array_filter(array_map('trim', preg_split('/\r?\n/', (string)$cleanTitle)), static fn($l) => $l !== ''));
+            $cleanTitle = $lines[0] ?? '';
             $cleanTitle = preg_replace('/^(titre|title)\s*[:\-]\s*/iu', '', $cleanTitle);
             $cleanTitle = trim($cleanTitle, " \t\n\r\0\x0B\"'«»`*#");
             $cleanTitle = preg_replace('/\s+/', ' ', $cleanTitle);
