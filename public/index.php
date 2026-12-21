@@ -93,6 +93,7 @@ $router->get('/admin', [\VanillIA\Controllers\AdminController::class, 'index']);
 $router->post('/api/admin/user', [\VanillIA\Controllers\AdminController::class, 'updateUser']);
 $router->get('/api/admin/users/{id}/usage', [\VanillIA\Controllers\AdminController::class, 'userUsageDetails']);
 $router->post('/api/admin/model', [\VanillIA\Controllers\AdminController::class, 'updateModel']);
+$router->post('/api/admin/models/reorder', [\VanillIA\Controllers\AdminController::class, 'reorderModels']);
 $router->post('/api/admin/settings', [\VanillIA\Controllers\AdminController::class, 'updateSettings']);
 $router->post('/api/admin/gdpr', [\VanillIA\Controllers\AdminController::class, 'updateGdprByok']);
 $router->post('/api/admin/gdpr/purge', [\VanillIA\Controllers\AdminController::class, 'purgeExpiredData']);

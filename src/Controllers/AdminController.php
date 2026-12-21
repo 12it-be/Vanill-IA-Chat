@@ -71,7 +71,8 @@ class AdminController
             $db->exec("UPDATE ai_models SET provider = 'vertex_anthropic' WHERE (provider = '' OR provider IS NULL) AND model_identifier LIKE 'claude%'");
         } catch (\Throwable $e) {}
 
-        $models = $db->query("SELECT * FROM ai_models ORDER BY is_default DESC, id ASC")->fetchAll();
+        Migrator::ensureSchema($db);
+        $models = $db->query("SELECT * FROM ai_models ORDER BY sort_order ASC, is_default DESC, id ASC")->fetchAll();
         foreach ($models as &$m) {
             $m['base_url_display'] = '';
             if (!empty($m['config_json'])) {
@@ -441,6 +442,39 @@ class AdminController
         } else {
             $stmt = $db->prepare("UPDATE ai_models SET provider = ?, model_identifier = ?, display_name = ?, min_role = ?, is_enabled = ?, is_default = ?, cost_input_per_1m = ?, cost_output_per_1m = ? WHERE id = ?");
             $stmt->execute([$provider, $identifier, $name, $minRole, $enabled, $isDefault, $costIn, $costOut, $modelId]);
+        }
+
+        echo json_encode(['success' => true]);
+    }
+
+    public function reorderModels(): void
+    {
+        $this->requireAdmin();
+        header('Content-Type: application/json');
+        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+
+        if (!Security::validateCsrf($input['csrf_token'] ?? null)) {
+            http_response_code(403);
+            echo json_encode(['error' => 'CSRF invalide']);
+            return;
+        }
+
+        $order = $input['order'] ?? [];
+        if (!is_array($order) || empty($order)) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Ordre invalide']);
+            return;
+        }
+
+        $db = Database::getInstance();
+        Migrator::ensureSchema($db);
+        $stmt = $db->prepare("UPDATE ai_models SET sort_order = ? WHERE id = ?");
+        $pos = 1;
+        foreach ($order as $rawId) {
+            $id = (int)$rawId;
+            if ($id > 0) {
+                $stmt->execute([$pos++, $id]);
+            }
         }
 
         echo json_encode(['success' => true]);

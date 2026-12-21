@@ -56,6 +56,11 @@ class Migrator
             if (!$colRespMs) {
                 $db->exec("ALTER TABLE messages ADD COLUMN response_time_ms INT UNSIGNED NULL DEFAULT NULL AFTER credits_deducted");
             }
+
+            $colModelSort = $db->query("SHOW COLUMNS FROM ai_models LIKE 'sort_order'")->fetch();
+            if (!$colModelSort) {
+                $db->exec("ALTER TABLE ai_models ADD COLUMN sort_order INT NOT NULL DEFAULT 0 AFTER is_default");
+            }
         } catch (Throwable $e) {
             // Ignorer si droits restreints ou déjà migré
         }

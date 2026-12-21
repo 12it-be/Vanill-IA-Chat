@@ -54,10 +54,11 @@ class ChatController
         $lang = I18n::init($user['preferred_lang'] ?? null);
         $theme = I18n::getTheme($user['preferred_theme'] ?? null);
 
+        Migrator::ensureSchema($db);
         if ($user['role'] === 'admin') {
-            $models = $db->query("SELECT id, provider, model_identifier, display_name, min_role, is_default, cost_input_per_1m, cost_output_per_1m FROM ai_models WHERE is_enabled = 1 ORDER BY is_default DESC, id ASC")->fetchAll();
+            $models = $db->query("SELECT id, provider, model_identifier, display_name, min_role, is_default, cost_input_per_1m, cost_output_per_1m FROM ai_models WHERE is_enabled = 1 ORDER BY sort_order ASC, is_default DESC, id ASC")->fetchAll();
         } else {
-            $models = $db->query("SELECT id, provider, model_identifier, display_name, min_role, is_default, cost_input_per_1m, cost_output_per_1m FROM ai_models WHERE is_enabled = 1 AND min_role = 'user' ORDER BY is_default DESC, id ASC")->fetchAll();
+            $models = $db->query("SELECT id, provider, model_identifier, display_name, min_role, is_default, cost_input_per_1m, cost_output_per_1m FROM ai_models WHERE is_enabled = 1 AND min_role = 'user' ORDER BY sort_order ASC, is_default DESC, id ASC")->fetchAll();
         }
 
         $stmtConv = $db->prepare("

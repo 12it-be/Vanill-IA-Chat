@@ -338,7 +338,10 @@ $theme = $theme ?? I18n::getTheme();
         <div class="admin-card p-4 mb-4 shadow-sm">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
-                    <h6 class="fw-bold mb-0"><i class="bi bi-cpu text-info me-2"></i><?= htmlspecialchars(I18n::t('admin_models_title')) ?></h6>
+                    <h6 class="fw-bold mb-0">
+                        <i class="bi bi-cpu text-info me-2"></i><?= htmlspecialchars(I18n::t('admin_models_title')) ?>
+                        <span id="modelOrderSavedBadge" class="badge bg-success bg-opacity-25 text-success ms-2 d-none" style="font-size:0.7rem;"><i class="bi bi-check2 me-1"></i>OK</span>
+                    </h6>
                     <small class="text-body-secondary"><?= htmlspecialchars(I18n::t('admin_models_sub')) ?></small>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
@@ -354,6 +357,7 @@ $theme = $theme ?? I18n::getTheme();
                 <table class="table align-middle small mb-0">
                     <thead>
                         <tr class="text-body-secondary">
+                            <th style="width: 72px;">#</th>
                             <th><?= htmlspecialchars(I18n::t('admin_col_display_name')) ?></th>
                             <th><?= htmlspecialchars(I18n::t('admin_col_provider')) ?></th>
                             <th><?= htmlspecialchars(I18n::t('admin_col_model_id')) ?></th>
@@ -367,9 +371,16 @@ $theme = $theme ?? I18n::getTheme();
                             <th><?= htmlspecialchars(I18n::t('admin_col_actions')) ?></th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="modelsTableBody">
                         <?php foreach ($models as $m): ?>
-                        <tr>
+                        <tr data-model-id="<?= (int)$m['id'] ?>" draggable="true" class="model-sort-row">
+                            <td class="text-nowrap">
+                                <div class="d-inline-flex align-items-center gap-1">
+                                    <span class="text-body-secondary model-drag-handle" style="cursor: grab;" title="Glisser pour réordonner"><i class="bi bi-grip-vertical"></i></span>
+                                    <button type="button" class="btn btn-sm btn-link text-body-secondary p-0 px-1" onclick="moveModelRow(this, -1)" title="Monter"><i class="bi bi-chevron-up"></i></button>
+                                    <button type="button" class="btn btn-sm btn-link text-body-secondary p-0 px-1" onclick="moveModelRow(this, 1)" title="Descendre"><i class="bi bi-chevron-down"></i></button>
+                                </div>
+                            </td>
                             <td><input type="text" class="form-control form-control-sm bg-body-tertiary m-name" value="<?= htmlspecialchars($m['display_name']) ?>"></td>
                             <td>
                                 <select class="form-select form-select-sm bg-body-tertiary m-provider">
@@ -1142,6 +1153,74 @@ $theme = $theme ?? I18n::getTheme();
             await fetch(`${BASE_URL}/api/admin/knowledge/` + id + '/delete', { method: 'POST' });
             location.reload();
         }
+        // === RÉORDONNANCEMENT DES MODÈLES (DRAG & DROP + FLÈCHES ↑/↓) ===
+        async function saveModelsOrder() {
+            const tbody = document.getElementById('modelsTableBody');
+            if (!tbody) return;
+            const order = Array.from(tbody.querySelectorAll('tr.model-sort-row'))
+                .map(tr => parseInt(tr.dataset.modelId || '0', 10))
+                .filter(id => id > 0);
+            if (order.length === 0) return;
+
+            const res = await fetch(`${BASE_URL}/api/admin/models/reorder`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ csrf_token: csrfToken, order })
+            });
+            if (res.ok) {
+                const badge = document.getElementById('modelOrderSavedBadge');
+                if (badge) {
+                    badge.classList.remove('d-none');
+                    clearTimeout(badge._t);
+                    badge._t = setTimeout(() => badge.classList.add('d-none'), 1800);
+                }
+            }
+        }
+
+        function moveModelRow(btn, dir) {
+            const row = btn.closest('tr.model-sort-row');
+            const tbody = document.getElementById('modelsTableBody');
+            if (!row || !tbody) return;
+            if (dir < 0 && row.previousElementSibling) {
+                tbody.insertBefore(row, row.previousElementSibling);
+                saveModelsOrder();
+            } else if (dir > 0 && row.nextElementSibling) {
+                tbody.insertBefore(row.nextElementSibling, row);
+                saveModelsOrder();
+            }
+        }
+
+        (function initModelDragDrop() {
+            const tbody = document.getElementById('modelsTableBody');
+            if (!tbody) return;
+            let draggedRow = null;
+
+            tbody.addEventListener('dragstart', (e) => {
+                const row = e.target.closest('tr.model-sort-row');
+                if (!row) return;
+                draggedRow = row;
+                row.style.opacity = '0.45';
+                e.dataTransfer.effectAllowed = 'move';
+            });
+            tbody.addEventListener('dragend', () => {
+                if (draggedRow) draggedRow.style.opacity = '';
+                draggedRow = null;
+            });
+            tbody.addEventListener('dragover', (e) => {
+                if (!draggedRow) return;
+                e.preventDefault();
+                const target = e.target.closest('tr.model-sort-row');
+                if (!target || target === draggedRow) return;
+                const rect = target.getBoundingClientRect();
+                const after = (e.clientY - rect.top) > (rect.height / 2);
+                tbody.insertBefore(draggedRow, after ? target.nextElementSibling : target);
+            });
+            tbody.addEventListener('drop', (e) => {
+                if (!draggedRow) return;
+                e.preventDefault();
+                saveModelsOrder();
+            });
+        })();
     </script>
 </body>
 </html>
