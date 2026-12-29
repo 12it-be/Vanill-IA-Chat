@@ -822,13 +822,16 @@ class ChatController
 
             $provider = $this->instantiateProvider($model);
 
+            $defaultMinOut = in_array($model['provider'] ?? '', ['vertex_gemini', 'google_ai'], true) ? 32768 : 16384;
+            $effectiveMaxTokens = max((int)($model['max_output_tokens'] ?? 0), $defaultMinOut);
+
             $streamStartedAt = microtime(true);
             $usage = $provider->streamChat(
                 $history,
                 $preparedAttachments,
                 [
                     'system_prompt' => $systemPrompt,
-                    'max_tokens'    => (int)$model['max_output_tokens'],
+                    'max_tokens'    => $effectiveMaxTokens,
                     'media_options' => $mediaOptions,
                     'on_status'     => function (string $msg) {
                         $this->sendSseEvent('status', ['message' => $msg]);
